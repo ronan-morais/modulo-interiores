@@ -22,6 +22,8 @@ export type Dados = {
   areaIndefinida?: boolean;
   /** quantas vezes cada campo já foi perguntado sem resposta (anti-repetição) */
   tentativas?: Record<string, number>;
+  /** item cuja metragem está sendo perguntada agora */
+  foco?: string;
 };
 
 export type Estado = { etapa: string; dados: Dados };
@@ -105,6 +107,9 @@ function numero(t: string): number | null {
 /** Lê a mensagem e preenche o campo que está sendo perguntado (e atalhos). */
 export function absorver(texto: string, estado: Estado): Estado {
   const t = texto.toLowerCase().trim();
+  // reclamação não é dado: não deixa "já passei isso" virar cidade/nome
+  if (reclamouDeRepeticao(texto)) return { etapa: estado.etapa, dados: estado.dados };
+  const naoSei = /^(n[ãa]o\s+sei|n\s*sei|nao tenho|não tenho|nao lembro|não lembro|depois eu vejo)\b/i.test(t);
   const dados: Dados = { ...estado.dados, itens: [...itens(estado.dados)] };
   let etapa = estado.etapa || "servico";
 
@@ -189,12 +194,12 @@ export function absorver(texto: string, estado: Estado): Estado {
     const c = limpar(texto);
     // "1", "um só", "dois" não são cidade
     const naoCidade = /^\d+$/.test(c) || /^(um|dois|tr[eê]s|quatro|cinco)\s*(s[oó])?$/i.test(c);
-    if (c.length >= 2 && !/\?/.test(c) && !naoCidade) { dados.cidade = c.slice(0, 80); etapa = "bairro"; }
+    if (c.length >= 2 && !/\?/.test(c) && !naoCidade && !naoSei) { dados.cidade = c.slice(0, 80); etapa = "bairro"; }
   } else if (etapa === "bairro") {
     const b = limpar(texto).replace(/^bairro\s+(de\s+|do\s+|da\s+)?/i, "");
-    if (b.length >= 2 && !/\?/.test(b)) { dados.bairro = b.slice(0, 80); etapa = "prazo"; }
+    if (b.length >= 2 && !/\?/.test(b) && !naoSei) { dados.bairro = b.slice(0, 80); etapa = "prazo"; }
   } else if (etapa === "prazo") {
-    if (t.length >= 2 && !/\?/.test(t)) { dados.prazo = texto.slice(0, 60); etapa = "nome"; }
+    if (t.length >= 2 && !/\?/.test(t) && !naoSei) { dados.prazo = texto.slice(0, 60); etapa = "nome"; }
   } else if (etapa === "nome") {
     let n = limpar(texto).replace(/^(meu nome (e|é)|me chamo|sou (o|a))\s+/i, "");
     // "Ronan, Tirol" = nome + bairro na mesma mensagem
@@ -204,7 +209,7 @@ export function absorver(texto: string, estado: Estado): Estado {
       const bairroParte = resto.join(" ").replace(/^bairro\s+/i, "").trim();
       if (bairroParte.length >= 2) dados.bairro = bairroParte.slice(0, 80);
     }
-    if (n.length >= 2 && !/\d/.test(n) && !/\?/.test(n)) { dados.nome = n.slice(0, 120); etapa = "whatsapp"; }
+    if (n.length >= 2 && !/\d/.test(n) && !/\?/.test(n) && !naoSei) { dados.nome = n.slice(0, 120); etapa = "whatsapp"; }
   } else if (etapa === "whatsapp") {
     const digitos = texto.replace(/\D/g, "");
     if (digitos.length >= 10) {
@@ -263,7 +268,8 @@ function passagemHumano(d: Dados): string {
   const resumo = resumoCurto(d);
   const onde = d.cidade ? ` em ${d.cidade}` : "";
   const nome = d.nome ? `${d.nome}, ` : "";
-  return `Beleza, ${nome}não pergunto mais. Já registrei ${resumo || "o que você mandou"}${onde}. O Ronan te chama no WhatsApp pra acertar o resto.`;
+  const canal = d.whatsapp ? "no WhatsApp" : "aqui no Direct mesmo";
+  return `Beleza, ${nome}não pergunto mais. Já registrei ${resumo || "o que você mandou"}${onde}. O Ronan te chama ${canal} pra acertar o resto.`;
 }
 
 export function atender(texto: string, estado: Estado): { estado: Estado; resposta: string; completo: boolean; handoff?: boolean } {
@@ -291,14 +297,18 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
   }
 
   const tentativas = { ...(novo.dados.tentativas ?? {}) };
-  const repetiu = estado.etapa === falta;
-  tentativas[falta] = repetiu ? (tentativas[falta] ?? 1) + 1 : 1;
+  // foco = item que está sendo medido: perguntar m² do item 2 não é repetir o item 1
+  const foco = falta === "area" ? itens(novo.dados).find((i) => !i.area)?.servico ?? "" : "";
+  const chave = foco ? `${falta}::${foco}` : falta;
+  const repetiu = estado.etapa === falta && (falta !== "area" || (estado.dados.foco ?? "") === foco);
+  tentativas[chave] = repetiu ? (tentativas[chave] ?? 1) + 1 : 1;
 
-  // metragem não vale travar a conversa: na segunda tentativa assume "a medir" e segue
-  if (falta === "area" && tentativas.area >= 3) {
+  // metragem não vale travar a conversa: na terceira tentativa assume "a medir" e segue
+  if (falta === "area" && tentativas[chave] >= 3) {
     const dadosSemArea: Dados = {
       ...novo.dados,
       tentativas,
+      foco,
       areaIndefinida: true,
       detalhes: [novo.dados.detalhes, "metragem a confirmar na visita"].filter(Boolean).join(" · "),
     };
@@ -320,7 +330,7 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
   }
 
   // terceira vez no mesmo campo: assume o que falta e passa pro humano
-  if (tentativas[falta] >= 3) {
+  if (tentativas[chave] >= 3) {
     const dadosFim: Dados = {
       ...novo.dados,
       tentativas,
@@ -341,7 +351,7 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
   else pergunta = PERGUNTAS[falta] ?? "";
 
   return {
-    estado: { etapa: falta, dados: { ...novo.dados, tentativas } },
+    estado: { etapa: falta, dados: { ...novo.dados, tentativas, foco } },
     completo: false,
     resposta: falta === "confirmar" || repetiu ? pergunta : semMedida ? `Sem problema, a gente mede na visita. ${pergunta}` : prefixo ? `${prefixo} ${pergunta}` : pergunta,
   };

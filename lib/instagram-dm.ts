@@ -65,7 +65,15 @@ export function extrairServicos(texto: string): string[] {
   achados.sort((a, b) => a.pos - b.pos);
   const nomes = achados.map((a) => a.nome);
   const especificos = nomes.filter((n) => !GENERICOS.has(n));
-  return especificos.length ? especificos : nomes;
+  let final = especificos.length ? especificos : nomes;
+  // "guarda-roupa de drywall" é UM serviço: só vira parede se o cliente falou parede
+  if (final.length && !/parede|divis|reparti|muro/i.test(texto)) {
+    final = final.filter((n) => n !== "Parede de drywall");
+    if (!final.length) {
+      final = /forro|sanca|rebaix/i.test(texto) ? ["Forro em gesso"] : ["Parede de drywall"];
+    }
+  }
+  return final;
 }
 
 const NUMEROS: Record<string, string> = {
