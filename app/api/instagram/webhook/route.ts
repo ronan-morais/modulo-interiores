@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 
 import { extrairMetragem, extrairServico, responder } from "@/lib/instagram-dm";
-import { PERGUNTAS, atender, faltando } from "@/lib/ig-atendimento";
+import { PERGUNTAS, atender, faltando, resumoPedido } from "@/lib/ig-atendimento";
 import { responderComIA } from "@/lib/ig-ia";
 import { atualizarEnvio, carregarEstado, historicoRecente, registrarEvento, salvarEstado, salvarLead, ultimosEventos } from "@/lib/ig-log";
 
@@ -235,9 +235,9 @@ export async function POST(request: Request) {
             }
             const falta = faltando(dados as never);
             if (!falta) {
-              const leadId = await salvarLead(dados as never);
-              await salvarEstado(bruto.para, "fim", dados as never);
-              resolvido = leadId ? `${ia.resposta} (pedido #${leadId})` : `${ia.resposta} Anotei aqui.`;
+              // nunca cria pedido sem o cliente confirmar o resumo
+              await salvarEstado(bruto.para, "confirmar", dados as never);
+              resolvido = `${resumoPedido(dados as never)}\n${PERGUNTAS.confirmar}`;
             } else {
               await salvarEstado(bruto.para, falta, dados as never);
               resolvido = /\?/.test(ia.resposta) ? ia.resposta : `${ia.resposta} ${PERGUNTAS[falta] ?? ""}`.trim();

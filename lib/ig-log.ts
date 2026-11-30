@@ -141,6 +141,7 @@ export async function salvarEstado(igsid: string, etapa: string, dados: unknown)
 export type LeadDirect = {
   nome?: string; whatsapp?: string; servico?: string; area?: number; tipo?: string;
   ambientes?: number; cidade?: string; bairro?: string; prazo?: string; detalhes?: string;
+  itens?: { servico: string; area?: number }[];
 };
 
 function idDoServico(titulo?: string): string {
@@ -168,7 +169,11 @@ export async function salvarLead(d: LeadDirect): Promise<number | null> {
       arquivo TEXT, consentimento INTEGER NOT NULL DEFAULT 0,
       origem TEXT NOT NULL DEFAULT 'orcamento-online', user_agent TEXT
     )`);
-    const servicos = JSON.stringify([{ id: idDoServico(d.servico), titulo: d.servico ?? "A definir", area: d.area ?? null }]);
+    const lista = d.itens?.length ? d.itens : [{ servico: d.servico ?? "A definir", area: d.area }];
+    const servicos = JSON.stringify(
+      lista.map((item) => ({ id: idDoServico(item.servico), titulo: item.servico, area: item.area ?? null })),
+    );
+    const areaTotal = lista.reduce((soma, item) => soma + (item.area ?? 0), 0) || null;
     const res = await getDb().execute({
       sql: `INSERT INTO orcamentos (nome, whatsapp, email, servicos, tipo_imovel, area_m2, ambientes,
               cidade, bairro, prazo, detalhes, arquivo, consentimento, origem, user_agent)
@@ -179,7 +184,7 @@ export async function salvarLead(d: LeadDirect): Promise<number | null> {
         null,
         servicos,
         d.tipo ?? "Residencial",
-        d.area ?? null,
+        areaTotal,
         d.ambientes ?? null,
         (d.cidade ?? "Belo Horizonte").slice(0, 80),
         d.bairro ?? null,

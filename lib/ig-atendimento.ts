@@ -1,9 +1,14 @@
 /** Coleta do formulario de cotacao pelo Direct. */
-import { GENERICOS, extrairMetragem, extrairServico, refinarServico } from "@/lib/instagram-dm";
+import { extrairMetragem, extrairServicos, refinarServico, GENERICOS } from "@/lib/instagram-dm";
+
+export type ItemServico = { servico: string; area?: number };
 
 export type Dados = {
+  /** espelho do primeiro item, mantido pro CRM e pra IA */
   servico?: string;
   area?: number;
+  /** um item por serviço pedido (o cliente pode pedir forro + parede) */
+  itens?: ItemServico[];
   tipo?: string;
   ambientes?: number;
   cidade?: string;
@@ -12,11 +17,12 @@ export type Dados = {
   nome?: string;
   whatsapp?: string;
   detalhes?: string;
+  confirmado?: boolean;
 };
 
 export type Estado = { etapa: string; dados: Dados };
 
-const ORDEM = ["servico", "area", "tipo", "ambientes", "cidade", "bairro", "prazo", "nome", "whatsapp"] as const;
+const ORDEM = ["servico", "area", "tipo", "ambientes", "cidade", "bairro", "prazo", "nome", "whatsapp", "confirmar"] as const;
 
 export const PERGUNTAS: Record<string, string> = {
   servico: "Qual serviço você precisa? (parede de drywall, forro, piso, móvel sob medida...)",
@@ -26,29 +32,58 @@ export const PERGUNTAS: Record<string, string> = {
   cidade: "Em qual cidade?",
   bairro: "Qual bairro?",
   prazo: "Pra quando você precisa? (este mês, em 30 dias, sem pressa)",
-  especificar: "Qual o tipo?",
   nome: "Qual seu nome?",
   whatsapp: "Me passa um WhatsApp pra contato.",
+  confirmar: "Tá certo assim? Responda SIM pra eu registrar o pedido.",
 };
 
-/** Pergunta de refino: "piso" e "forro" sozinhos não dizem qual serviço é. */
-function perguntaEspecificar(servico?: string): string {
-  if (servico === "Piso") {
-    return "Piso tem dois: vinílico (régua/manta, imita madeira) ou modular (elevado, acesso ao piso). Qual é?";
-  }
-  if (servico === "Forro") {
-    return "Forro pode ser de PVC, modular ou em gesso. Qual você quer?";
-  }
-  return PERGUNTAS.servico;
+const AFIRMA = /^(sim|s|isso|isso mesmo|confirmo|confirmado|certo|correto|pode|pode ser|ok|okay|blz|beleza|ta certo|tá certo|exato|perfeito|positivo)\b/i;
+const NEGA = /^(n[ãa]o|errado|errado|corrige|corrigir|tem erro|falta|não está)\b/i;
+
+export function itens(d: Dados): ItemServico[] {
+  if (d.itens && d.itens.length) return d.itens;
+  if (d.servico) return [{ servico: d.servico, area: d.area }];
+  return [];
 }
 
-export function faltando(d: Dados): (typeof ORDEM)[number] | "especificar" | null {
-  if (d.servico && GENERICOS.has(d.servico)) return "especificar";
-  for (const campo of ORDEM) {
-    const valor = d[campo as keyof Dados];
-    if (valor === undefined || valor === null || valor === "") return campo;
+function espelhar(d: Dados): Dados {
+  const lista = itens(d);
+  if (lista.length) {
+    d.itens = lista;
+    d.servico = lista[0].servico;
+    if (lista[0].area !== undefined) d.area = lista[0].area;
   }
-  return null;
+  return d;
+}
+
+export function faltando(d: Dados): string | null {
+  const lista = itens(d);
+  if (!lista.length) return "servico";
+  if (lista.some((i) => GENERICOS.has(i.servico))) return "especificar";
+  if (lista.some((i) => !i.area)) return "area";
+  for (const campo of ORDEM) {
+    if (campo === "servico" || campo === "area") continue;
+    const valor = d[campo as keyof Dados];
+    if (valor === undefined || valor === null || valor === "") {
+      if (campo === "confirmar") return d.confirmado === true ? null : "confirmar";
+      return campo;
+    }
+  }
+  return d.confirmado === true ? null : "confirmar";
+}
+
+/** Texto do resumo que o cliente confirma antes de virar pedido no CRM. */
+export function resumoPedido(d: Dados): string {
+  const lista = itens(d);
+  const linhas = lista.map((i) => `• ${i.servico} — ${i.area ?? "?"} m²`);
+  const local = [d.cidade, d.bairro].filter(Boolean).join(" / ");
+  return [
+    "Confere pra mim:",
+    ...linhas,
+    `${d.tipo ?? "-"}, ${d.ambientes ?? "?"} ambiente(s)`,
+    `${local || "-"} · prazo: ${d.prazo ?? "-"}`,
+    `${d.nome ?? "-"} · ${d.whatsapp ?? "-"}`,
+  ].join("\n");
 }
 
 function limpar(t: string): string {
@@ -65,26 +100,54 @@ function numero(t: string): number | null {
 /** Lê a mensagem e preenche o campo que está sendo perguntado (e atalhos). */
 export function absorver(texto: string, estado: Estado): Estado {
   const t = texto.toLowerCase().trim();
-  const dados: Dados = { ...estado.dados };
+  const dados: Dados = { ...estado.dados, itens: [...itens(estado.dados)] };
   let etapa = estado.etapa || "servico";
 
-  // atalhos: servico e metragem podem vir em qualquer mensagem
-  const servico = extrairServico(texto);
-  const metragem = extrairMetragem(texto);
-  if (servico && !dados.servico) dados.servico = servico;
-  if (dados.servico && GENERICOS.has(dados.servico)) {
-    const refino = refinarServico(dados.servico, t);
-    if (refino) dados.servico = refino;
+  // atalhos: serviços e metragem podem vir em qualquer mensagem
+  for (const nome of extrairServicos(texto)) {
+    if (GENERICOS.has(nome) && dados.itens!.length && !dados.itens!.some((i) => GENERICOS.has(i.servico))) continue;
+    if (!dados.itens!.some((i) => i.servico === nome)) dados.itens!.push({ servico: nome });
   }
-  if (metragem && !dados.area) dados.area = numero(metragem) ?? undefined;
 
-  if (etapa === "servico" && dados.servico) etapa = "area";
-  if (etapa === "especificar" && dados.servico && !GENERICOS.has(dados.servico)) etapa = "area";
-  if (etapa === "area" && dados.area) etapa = "tipo";
-  if (etapa !== estado.etapa) return { etapa, dados };
+  // refino de genérico ("Piso" -> "Piso vinílico")
+  dados.itens = dados.itens!.map((item) => {
+    if (!GENERICOS.has(item.servico)) return item;
+    const refinado = refinarServico(item.servico, t);
+    return refinado ? { ...item, servico: refinado } : item;
+  });
+
+  const metragem = extrairMetragem(texto);
+  if (metragem) {
+    const valor = numero(metragem);
+    if (valor) {
+      const mencionados = extrairServicos(texto);
+      const alvo =
+        dados.itens!.find((i) => !i.area) ??
+        (mencionados.length ? dados.itens!.find((i) => mencionados.includes(i.servico)) : undefined) ??
+        (dados.itens!.length === 1 ? dados.itens![0] : undefined);
+      if (alvo) alvo.area = valor;
+    }
+  }
+
+  if (etapa === "servico" && dados.itens!.length) etapa = "area";
+  if (etapa === "area" && dados.itens!.length && !dados.itens!.some((i) => !i.area)) etapa = "tipo";
+  if (etapa !== estado.etapa) return { etapa, dados: espelhar(dados) };
 
   // um campo por mensagem: o que não foi respondido agora fica pra próxima
-  if (etapa === "tipo") {
+  if (etapa === "confirmar") {
+    if (AFIRMA.test(t)) {
+      dados.confirmado = true;
+      return { etapa: "fim", dados: espelhar(dados) };
+    }
+    if (NEGA.test(t)) {
+      return { etapa: "corrigir", dados: espelhar(dados) };
+    }
+  } else if (etapa === "corrigir") {
+    if (metragem || extrairServicos(texto).length) {
+      return { etapa: "confirmar", dados: espelhar(dados) };
+    }
+    return { etapa: "corrigir", dados: espelhar(dados) };
+  } else if (etapa === "tipo") {
     if (/comercial|loja|escritorio|escritório|clinica|clínica|galpao|galpão/.test(t)) { dados.tipo = "Comercial"; etapa = "ambientes"; }
     else if (/residencial|casa|apartamento|apto|sobrado|cozinha|quarto|sala/.test(t)) { dados.tipo = "Residencial"; etapa = "ambientes"; }
   } else if (etapa === "ambientes") {
@@ -114,18 +177,32 @@ export function absorver(texto: string, estado: Estado): Estado {
       dados.whatsapp = digitos.length >= 12
         ? texto.slice(0, 160)
         : `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
-      etapa = "fim";
+      etapa = "confirmar";
     }
   }
-  return { etapa, dados };
+  return { etapa, dados: espelhar(dados) };
 }
 
 function eco(antes: Dados, depois: Dados): string {
-  if (depois.servico && depois.servico !== antes.servico && !GENERICOS.has(depois.servico)) return `${depois.servico}, certo.`;
+  const novos = itens(depois).filter((i) => !itens(antes).some((a) => a.servico === i.servico));
+  if (novos.length) return `${novos.map((i) => i.servico).join(" + ")}, certo.`;
   if (depois.area && depois.area !== antes.area) return `${depois.area} m2, anotado.`;
   if (depois.tipo && depois.tipo !== antes.tipo) return `${depois.tipo}, ok.`;
   if (depois.nome && depois.nome !== antes.nome) return `Prazer, ${depois.nome}.`;
   return "";
+}
+
+function perguntaDeArea(d: Dados): string {
+  const pendencias = itens(d).filter((i) => !i.area);
+  if (pendencias.length === 1 && itens(d).length === 1) return PERGUNTAS.area;
+  const alvo = pendencias[0];
+  return alvo ? `Quantos m² de ${alvo.servico}?` : PERGUNTAS.area;
+}
+
+function perguntaEspecificar(servico?: string): string {
+  if (servico === "Piso") return "Piso tem dois: vinílico (régua/manta, imita madeira) ou modular (elevado, acesso ao piso). Qual é?";
+  if (servico === "Forro") return "Forro pode ser de PVC, modular ou em gesso. Qual você quer?";
+  return "Me diz qual tipo você quer.";
 }
 
 export function atender(texto: string, estado: Estado): { estado: Estado; resposta: string; completo: boolean } {
@@ -134,27 +211,24 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
 
   if (!falta) {
     const d = novo.dados;
-    const resumo = [
-      `${d.servico} - ${d.area} m2`,
-      `${d.tipo}, ${d.ambientes} ambiente(s)`,
-      `${d.cidade}${d.bairro ? ` / ${d.bairro}` : ""}`,
-      `prazo: ${d.prazo}`,
-      `${d.nome} - ${d.whatsapp}`,
-    ].join(" | ");
     return {
       estado: { etapa: "fim", dados: d },
       completo: true,
-      resposta: `Fechado, ${d.nome?.split(" ")[0]}! Registrei seu pedido: ${resumo}. O orçamento chega pelo WhatsApp que você passou. Obrigado!`,
+      resposta: `Pedido registrado, ${d.nome?.split(" ")[0]}! O resumo está comigo e o orçamento chega pelo WhatsApp que você passou. Obrigado!`,
     };
   }
 
   const prefixo = eco(estado.dados, novo.dados);
-  const pergunta = falta === "especificar"
-    ? perguntaEspecificar(novo.dados.servico)
-    : PERGUNTAS[falta] ?? "";
+  let pergunta: string;
+  if (falta === "especificar") pergunta = perguntaEspecificar(itens(novo.dados).find((i) => GENERICOS.has(i.servico))?.servico);
+  else if (falta === "area") pergunta = perguntaDeArea(novo.dados);
+  else if (falta === "confirmar") pergunta = `${resumoPedido(novo.dados)}\n${PERGUNTAS.confirmar}`;
+  else if (falta === "corrigir") pergunta = "Certo, me diz o que corrigir (metragem, serviço, cidade…).";
+  else pergunta = PERGUNTAS[falta] ?? "";
+
   return {
     estado: { etapa: falta, dados: novo.dados },
     completo: false,
-    resposta: prefixo ? `${prefixo} ${pergunta}` : pergunta,
+    resposta: falta === "confirmar" ? pergunta : prefixo ? `${prefixo} ${pergunta}` : pergunta,
   };
 }

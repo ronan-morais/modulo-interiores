@@ -55,6 +55,16 @@ export function refinarServico(generico: string, texto: string): string | null {
   return null;
 }
 
+/** Todos os serviços citados na mensagem, sem repetir (o cliente pode pedir dois). */
+export function extrairServicos(texto: string): string[] {
+  const achados: string[] = [];
+  for (const [padrao, nome] of SERVICOS) {
+    if (padrao.test(texto) && !achados.includes(nome)) achados.push(nome);
+  }
+  const especificos = achados.filter((n) => !GENERICOS.has(n));
+  return especificos.length ? especificos : achados;
+}
+
 const NUMEROS: Record<string, string> = {
   um: "1", dois: "2", tres: "3", três: "3", quatro: "4", cinco: "5",
   seis: "6", sete: "7", oito: "8", nove: "9", dez: "10", doze: "12",
