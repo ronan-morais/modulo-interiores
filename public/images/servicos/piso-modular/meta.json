@@ -1,0 +1,27 @@
+[
+ {
+  "file": "01.webp",
+  "alt": "Escritório amplo com piso elevado modular de placas quadradas cinza, juntas alinhadas e luz natural pelas janelas",
+  "tipo": "pronto"
+ },
+ {
+  "file": "02.webp",
+  "alt": "Sala técnica com piso elevado modular branco perfurado entre racks de data center",
+  "tipo": "pronto"
+ },
+ {
+  "file": "03.webp",
+  "alt": "Lounge de escritório com piso elevado modular claro e placa de acesso levantada com ventosa, vista da cidade ao fundo",
+  "tipo": "pronto"
+ },
+ {
+  "file": "04.webp",
+  "alt": "Instalação de piso elevado: placa branca sendo removida com ventosa e cabos aparecendo sob o piso",
+  "tipo": "execucao"
+ },
+ {
+  "file": "05.webp",
+  "alt": "Estrutura de piso elevado com pedestais e travessas metálicas antes do assentamento das placas",
+  "tipo": "execucao"
+ }
+]

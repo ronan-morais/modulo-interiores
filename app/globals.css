@@ -705,9 +705,21 @@ article[id] {
 
 .maintenance-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 56px;
   align-items: center;
+}
+
+.maintenance-plate {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+.maintenance-plate img {
+  object-fit: cover;
 }
 
 .maintenance-band h2 {
@@ -729,9 +741,10 @@ article[id] {
 
 .maintenance-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 26px;
 }
 
 .maintenance-actions .head-link {
@@ -1111,6 +1124,10 @@ article[id] {
   margin-top: 28px;
 }
 
+.service-media {
+  min-width: 0;
+}
+
 .service-plate {
   position: relative;
   overflow: hidden;
@@ -1121,6 +1138,142 @@ article[id] {
 
 .service-plate img {
   object-fit: cover;
+}
+
+/* Slideshow do serviço (5 fotos: obra pronta + em execução) */
+.service-gallery {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.service-gallery-track {
+  position: relative;
+  aspect-ratio: 832 / 520;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ink);
+  isolation: isolate;
+}
+
+.service-gallery-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 520ms ease;
+}
+
+.service-gallery-slide.is-active {
+  opacity: 1;
+}
+
+.service-gallery-slide img {
+  object-fit: cover;
+}
+
+.service-gallery-btn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(19, 20, 22, 0.42);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms ease, background 180ms ease;
+}
+
+.service-gallery-btn.is-prev {
+  left: 14px;
+}
+
+.service-gallery-btn.is-next {
+  right: 14px;
+}
+
+.service-gallery:hover .service-gallery-btn,
+.service-gallery:focus-within .service-gallery-btn {
+  opacity: 1;
+}
+
+.service-gallery-btn:hover {
+  background: rgba(19, 20, 22, 0.72);
+}
+
+.service-gallery-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.service-gallery-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.service-gallery-tipo {
+  color: var(--ink-3);
+  opacity: 0.8;
+}
+
+.service-gallery-tipo::before {
+  content: "/";
+  margin-right: 10px;
+}
+
+.service-gallery-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.service-gallery-dot {
+  width: 22px;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.service-gallery-dot.is-active {
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-gallery-slide,
+  .service-gallery-btn {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .service-gallery-btn {
+    opacity: 1;
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
+  }
+
+  .service-gallery-track {
+    aspect-ratio: 4 / 3;
+  }
 }
 
 .services-cta {

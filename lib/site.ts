@@ -71,8 +71,8 @@ export const services: Service[] = [
       "Bancadas e estantes sob medida",
       "Mesmo acabamento da parede",
     ],
-    image: "/images/divisorias-drywall-bh.webp",
-    alt: "Nicho e estante em drywall integrados à parede",
+    image: "/images/servicos/moveis-drywall/01.webp",
+    alt: "Nicho, estante e bancada em drywall sob medida",
   },
   {
     id: "forro-pvc",

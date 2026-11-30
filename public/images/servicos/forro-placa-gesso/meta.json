@@ -1,0 +1,27 @@
+[
+ {
+  "file": "01.webp",
+  "alt": "Equipe instalando forro de gesso acartonado",
+  "tipo": "execucao"
+ },
+ {
+  "file": "02.webp",
+  "alt": "Placa de gesso sendo parafusada no forro",
+  "tipo": "execucao"
+ },
+ {
+  "file": "03.webp",
+  "alt": "Forro de gesso acabado com sanca e iluminação",
+  "tipo": "pronto"
+ },
+ {
+  "file": "04.webp",
+  "alt": "Forro de drywall acabado com sanca iluminada",
+  "tipo": "pronto"
+ },
+ {
+  "file": "05.webp",
+  "alt": "Sala com forro de gesso e iluminação embutida",
+  "tipo": "pronto"
+ }
+]

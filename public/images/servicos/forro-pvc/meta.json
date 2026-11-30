@@ -1,0 +1,27 @@
+[
+ {
+  "file": "01.webp",
+  "alt": "Forro de PVC branco instalado no banheiro",
+  "tipo": "execucao"
+ },
+ {
+  "file": "02.webp",
+  "alt": "Forro de PVC em escada com perfil aparente",
+  "tipo": "pronto"
+ },
+ {
+  "file": "03.webp",
+  "alt": "Placas de PVC do forro em detalhe",
+  "tipo": "pronto"
+ },
+ {
+  "file": "04.webp",
+  "alt": "Forro de PVC com luminária embutida",
+  "tipo": "pronto"
+ },
+ {
+  "file": "05.webp",
+  "alt": "Forro de PVC com sanca iluminada",
+  "tipo": "pronto"
+ }
+]

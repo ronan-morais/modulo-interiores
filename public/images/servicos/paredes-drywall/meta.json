@@ -1,0 +1,27 @@
+[
+ {
+  "file": "01.webp",
+  "alt": "Estrutura metálica e placas de drywall em execução",
+  "tipo": "execucao"
+ },
+ {
+  "file": "02.webp",
+  "alt": "Corredor com placas de drywall sendo fechadas",
+  "tipo": "execucao"
+ },
+ {
+  "file": "03.webp",
+  "alt": "Parede de drywall com montantes metálicos aparentes",
+  "tipo": "pronto"
+ },
+ {
+  "file": "04.webp",
+  "alt": "Divisórias de drywall em obra, estrutura e placas",
+  "tipo": "execucao"
+ },
+ {
+  "file": "05.webp",
+  "alt": "Divisória de drywall acabada com porta de vidro",
+  "tipo": "pronto"
+ }
+]

@@ -1,0 +1,27 @@
+[
+ {
+  "file": "01.webp",
+  "alt": "Reparo de furo em parede de drywall com tela",
+  "tipo": "execucao"
+ },
+ {
+  "file": "02.webp",
+  "alt": "Massa aplicada no remendo da parede",
+  "tipo": "execucao"
+ },
+ {
+  "file": "03.webp",
+  "alt": "Tratamento de junta e remendo em drywall",
+  "tipo": "execucao"
+ },
+ {
+  "file": "04.webp",
+  "alt": "Acabamento de reparo com desempenadeira",
+  "tipo": "execucao"
+ },
+ {
+  "file": "05.webp",
+  "alt": "Parede reparada e pronta para uso",
+  "tipo": "pronto"
+ }
+]

@@ -144,24 +144,37 @@ export default function HomePage() {
 
         <section className="maintenance-band" id="manutencao" aria-labelledby="manutencao-title">
           <div className="container maintenance-inner">
-            <div data-reveal>
+            <div className="maintenance-copy" data-reveal>
               <h2 id="manutencao-title">Manutenção do que já está instalado.</h2>
               <p>{maintenance.homeDescription}</p>
+              <div className="maintenance-actions">
+                <a
+                  className="btn btn-dark btn-md"
+                  href={maintenanceWhatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon name="message-circle" size={16} />
+                  Chamar no WhatsApp
+                </a>
+                <Link className="head-link" href="/servicos#manutencao">
+                  Ver o que fazemos
+                  <Icon name="arrow-right" size={15} className="icon-arrow" />
+                </Link>
+              </div>
             </div>
-            <div className="maintenance-actions" data-reveal style={{ "--reveal-delay": "90ms" } as CSSProperties}>
-              <a
-                className="btn btn-dark btn-md"
-                href={maintenanceWhatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Icon name="message-circle" size={16} />
-                Chamar no WhatsApp
-              </a>
-              <Link className="head-link" href="/servicos#manutencao">
-                Ver o que fazemos
-                <Icon name="arrow-right" size={15} className="icon-arrow" />
-              </Link>
+
+            <div
+              className="maintenance-plate"
+              data-reveal
+              style={{ "--reveal-delay": "90ms" } as CSSProperties}
+            >
+              <Image
+                src="/images/servicos/manutencao/01.webp"
+                alt="Reparo em parede de drywall: placa trocada, junta tratada e parede pronta para pintura"
+                fill
+                sizes="(max-width: 860px) 92vw, 440px"
+              />
             </div>
           </div>
         </section>

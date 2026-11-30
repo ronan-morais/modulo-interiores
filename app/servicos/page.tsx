@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
+import { ServiceSlideshow } from "@/components/ServiceSlideshow";
+import { galeriaDoServico } from "@/lib/galeria";
 import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/metadata";
 import { breadcrumbSchema, serviceListSchema } from "@/lib/schema";
@@ -70,12 +71,15 @@ export default function ServicosPage() {
                   </ul>
                 </div>
 
-                <div className="service-plate" data-reveal style={{ "--reveal-delay": "90ms" } as CSSProperties}>
-                  <Image
-                    src={service.image}
-                    alt={service.alt}
-                    fill
-                    sizes="(max-width: 980px) 92vw, 832px"
+                <div className="service-media" data-reveal style={{ "--reveal-delay": "90ms" } as CSSProperties}>
+                  <ServiceSlideshow
+                    label={service.title}
+                    priority={service.index === "01"}
+                    slides={
+                      galeriaDoServico(service.id).length
+                        ? galeriaDoServico(service.id)
+                        : [{ src: service.image, alt: service.alt }]
+                    }
                   />
                 </div>
               </article>
@@ -109,12 +113,19 @@ export default function ServicosPage() {
                 </a>
               </div>
 
-              <div className="service-plate" data-reveal style={{ "--reveal-delay": "90ms" } as CSSProperties}>
-                <Image
-                  src="/images/residencial-bh.webp"
-                  alt="Sala de estar com forro de gesso e piso vinílico instalados"
-                  fill
-                  sizes="(max-width: 980px) 92vw, 832px"
+              <div className="service-media" data-reveal style={{ "--reveal-delay": "90ms" } as CSSProperties}>
+                <ServiceSlideshow
+                  label={maintenance.title}
+                  slides={
+                    galeriaDoServico("manutencao").length
+                      ? galeriaDoServico("manutencao")
+                      : [
+                          {
+                            src: "/images/residencial-bh.webp",
+                            alt: "Sala de estar com forro e parede recuperados",
+                          },
+                        ]
+                  }
                 />
               </div>
             </article>
