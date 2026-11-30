@@ -206,23 +206,35 @@ export async function POST(request: Request) {
       if (r.completo) {
         const leadId = await salvarLead(r.estado.dados);
         await salvarEstado(bruto.para, "fim", r.estado.dados);
-        texto = leadId ? `${r.resposta} (pedido #${leadId})` : `${r.resposta} Anotei aqui e o Ronan registra.`;
+        texto = leadId
+          ? `${r.resposta}${r.handoff ? "" : ` (pedido #${leadId})`}`
+          : `${r.resposta} Anotei aqui e o Ronan registra.`;
       } else {
-        // roteiro não entendeu (ou a mensagem é longa/pergunta): tenta a IA
+        // roteiro não entendeu (ou a mensagem é pergunta): tenta a IA
         const avancou =
           r.estado.etapa !== base.etapa ||
           JSON.stringify(r.estado.dados) !== JSON.stringify(base.dados);
         const extraiuAlgo = Boolean(servico || metragem);
-        const valeIA =
-          !avancou ||
-          bruto.texto.length > 65 ||
-          (!extraiuAlgo && bruto.texto.trim().length > 55) ||
-          (pergunta && !extraiuAlgo);
+        // IA só entra quando o roteiro travou ou quando é pergunta solta: menos ruído e menos token
+        const valeIA = !avancou || (pergunta && !extraiuAlgo);
+
+        const normal = (s: string) =>
+          s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
+        const anterior = memoria.respostas[memoria.respostas.length - 1] ?? "";
+        const repetido = (s: string) => {
+          const n = normal(s);
+          return n.length > 12 && (normal(anterior) === n || normal(anterior).includes(n));
+        };
 
         let resolvido: string | null = null;
 
         if (valeIA) {
-          const ia = await responderComIA(bruto.texto, base as never, memoria);
+          // passa o estado JÁ absorvido: a IA precisa saber o que o cliente acabou de responder
+          const ia = await responderComIA(
+            bruto.texto,
+            { etapa: r.estado.etapa, dados: r.estado.dados } as never,
+            memoria,
+          );
           const iaTrouxeNovo = Boolean(ia && Object.keys(ia.dados ?? {}).length > 0);
           // se o roteiro avançou e a IA não extraiu nada, o roteiro manda (evita atropelar etapa)
           if (ia && (avancou === false || iaTrouxeNovo)) {
@@ -239,7 +251,13 @@ export async function POST(request: Request) {
               resolvido = `${resumoPedido(dados as never)}\n${PERGUNTAS.confirmar}`;
             } else {
               await salvarEstado(bruto.para, falta, dados as never);
-              resolvido = /\?/.test(ia.resposta) ? ia.resposta : `${ia.resposta} ${PERGUNTAS[falta] ?? ""}`.trim();
+              let fala = ia.resposta;
+              // nunca emenda uma pergunta que já foi feita na mensagem anterior
+              const canonica = PERGUNTAS[falta] ?? "";
+              if (!/\?/.test(fala) && canonica && !repetido(canonica) && !normal(fala).includes(normal(canonica))) {
+                fala = `${fala} ${canonica}`.trim();
+              }
+              resolvido = repetido(fala) ? r.resposta : fala;
             }
           }
         }

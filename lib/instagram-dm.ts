@@ -25,7 +25,7 @@ const SERVICOS: [RegExp, string][] = [
   [/forro\s+(de\s+)?(modular|fibra|mineral)/i, "Forro modular"],
   [/forro\s+(de\s+)?gesso|gesso|sanca|rebaix/i, "Forro em gesso"],
   [/\bpvc\b/i, "Forro de PVC"],
-  [/m[oó]vel|closet|arm[aá]rio|nicho/i, "Móveis de drywall"],
+  [/m[oó]vel|closet|arm[aá]rio|nicho|guarda[\s-]?r[ou]{1,2}pa|planejado/i, "Móveis de drywall"],
   [/drywall|divis[oó]ria|parede/i, "Parede de drywall"],
   // termos genéricos por último: "piso" e "forro" sozinhos precisam de refino
   [/forro/i, "Forro"],
@@ -101,11 +101,19 @@ function variar(opcoes: string[], anteriores: string[]): string {
   return (livres.length ? livres : opcoes)[0];
 }
 
+/** Cliente reclamando de repetição ("já passei isso", "pare de confirmar"). */
+const REPETICAO =
+  /j[aá]\s+(falei|passei|enviei|mandei|respondi|disse)|como\s+falei|repit|mesma\s+pergunta|pare\s+de\s+(confirmar|perguntar)|para\s+de\s+(confirmar|perguntar)|n[ãa]o\s+pergunte|voce\s+ja\s+falou|você\s+já\s+falou|ja\s+respondi|já\s+respondi/i;
+
+export function reclamouDeRepeticao(texto: string): boolean {
+  return REPETICAO.test(texto);
+}
+
 export function responder(texto: string, ctx: Contexto): string | null {
   const t = texto.toLowerCase().trim();
   const antes = ctx.anteriores ?? [];
   const pediuLink = /\blink\b|qual\s+o\s+site|manda\s+o\s+site/i.test(t);
-  const reclamou = /j[aá]\s+falei|como\s+falei|repit|voce ja falou|você já falou/i.test(t);
+  const reclamou = reclamouDeRepeticao(t);
   const servico = ctx.servico ?? null;
   const metragem = ctx.metragem ?? null;
   const assunto = servico ? `${servico}${metragem ? ` em ${metragem}` : ""}` : null;

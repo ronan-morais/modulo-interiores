@@ -1,5 +1,5 @@
 /** Coleta do formulario de cotacao pelo Direct. */
-import { extrairMetragem, extrairServicos, refinarServico, GENERICOS } from "@/lib/instagram-dm";
+import { extrairMetragem, extrairServicos, refinarServico, GENERICOS, reclamouDeRepeticao } from "@/lib/instagram-dm";
 
 export type ItemServico = { servico: string; area?: number };
 
@@ -18,6 +18,10 @@ export type Dados = {
   whatsapp?: string;
   detalhes?: string;
   confirmado?: boolean;
+  /** cliente não soube a metragem: não trava a conversa por causa de um campo */
+  areaIndefinida?: boolean;
+  /** quantas vezes cada campo já foi perguntado sem resposta (anti-repetição) */
+  tentativas?: Record<string, number>;
 };
 
 export type Estado = { etapa: string; dados: Dados };
@@ -60,7 +64,8 @@ export function faltando(d: Dados): string | null {
   const lista = itens(d);
   if (!lista.length) return "servico";
   if (lista.some((i) => GENERICOS.has(i.servico))) return "especificar";
-  if (lista.some((i) => !i.area)) return "area";
+  // quem não sabe a metragem segue a conversa: a visita técnica mede depois
+  if (!d.areaIndefinida && lista.some((i) => !i.area)) return "area";
   for (const campo of ORDEM) {
     if (campo === "servico" || campo === "area") continue;
     const valor = d[campo as keyof Dados];
@@ -75,7 +80,7 @@ export function faltando(d: Dados): string | null {
 /** Texto do resumo que o cliente confirma antes de virar pedido no CRM. */
 export function resumoPedido(d: Dados): string {
   const lista = itens(d);
-  const linhas = lista.map((i) => `• ${i.servico} — ${i.area ?? "?"} m²`);
+  const linhas = lista.map((i) => `• ${i.servico} — ${i.area ? `${i.area} m²` : "metragem a confirmar"}`);
   const local = [d.cidade, d.bairro].filter(Boolean).join(" / ");
   return [
     "Confere pra mim:",
@@ -129,8 +134,35 @@ export function absorver(texto: string, estado: Estado): Estado {
     }
   }
 
+  // resposta curta ("2", "1", "12") preenche o campo que está sendo perguntado.
+  // Sem isso o funil travava: perguntava m² pra sempre e o cliente só digitava o número.
+  const soNumero = /^\d{1,4}([.,]\d{1,2})?\s*(m2|m²|metros?)?$/.test(t);
+  if (!metragem && soNumero) {
+    const valor = numero(t);
+    const pendente = faltando(dados);
+    if (valor) {
+      if (pendente === "area") {
+        const alvo = dados.itens!.find((i) => !i.area);
+        if (alvo) alvo.area = valor;
+      } else if (pendente === "ambientes" && valor <= 200) {
+        dados.ambientes = valor;
+      } else if (pendente === "area" || (dados.itens!.length && dados.itens!.every((i) => i.area))) {
+        // número depois da metragem: guarda como detalhe, não como cidade/bairro
+        dados.detalhes = [dados.detalhes, `medida citada: ${valor}`].filter(Boolean).join(" · ");
+      }
+    }
+  }
+
+  // "não sei a metragem" não pode virar loop
+  if (!dados.areaIndefinida && /n[ãa]o\s+(sei|tenho|lembro|consigo)|n\s*sei\b|sem\s+medida|depois\s+eu\s+vejo/i.test(t)) {
+    if (dados.itens!.length && dados.itens!.some((i) => !i.area)) {
+      dados.areaIndefinida = true;
+      dados.detalhes = [dados.detalhes, "cliente não informou a metragem"].filter(Boolean).join(" · ");
+    }
+  }
+
   if (etapa === "servico" && dados.itens!.length) etapa = "area";
-  if (etapa === "area" && dados.itens!.length && !dados.itens!.some((i) => !i.area)) etapa = "tipo";
+  if (etapa === "area" && dados.itens!.length && (dados.areaIndefinida || !dados.itens!.some((i) => !i.area))) etapa = "tipo";
   if (etapa !== estado.etapa) return { etapa, dados: espelhar(dados) };
 
   // um campo por mensagem: o que não foi respondido agora fica pra próxima
@@ -155,7 +187,9 @@ export function absorver(texto: string, estado: Estado): Estado {
     if (n && n <= 200) { dados.ambientes = n; etapa = "cidade"; }
   } else if (etapa === "cidade") {
     const c = limpar(texto);
-    if (c.length >= 2 && !/\?/.test(c)) { dados.cidade = c.slice(0, 80); etapa = "bairro"; }
+    // "1", "um só", "dois" não são cidade
+    const naoCidade = /^\d+$/.test(c) || /^(um|dois|tr[eê]s|quatro|cinco)\s*(s[oó])?$/i.test(c);
+    if (c.length >= 2 && !/\?/.test(c) && !naoCidade) { dados.cidade = c.slice(0, 80); etapa = "bairro"; }
   } else if (etapa === "bairro") {
     const b = limpar(texto).replace(/^bairro\s+(de\s+|do\s+|da\s+)?/i, "");
     if (b.length >= 2 && !/\?/.test(b)) { dados.bairro = b.slice(0, 80); etapa = "prazo"; }
@@ -205,9 +239,47 @@ function perguntaEspecificar(servico?: string): string {
   return "Me diz qual tipo você quer.";
 }
 
-export function atender(texto: string, estado: Estado): { estado: Estado; resposta: string; completo: boolean } {
+/** Segunda tentativa no mesmo campo: pergunta mais fácil, nunca a mesma frase. */
+const ALTERNATIVAS: Record<string, string> = {
+  area: "Pode chutar pela comparação: um quarto tem uns 12 m², uma sala uns 25 m². É mais ou menos quanto?",
+  ambientes: "Quantos ambientes no total? Se for um só, responde 1.",
+  tipo: "É casa/apartamento (residencial) ou loja/escritório (comercial)?",
+  cidade: "Em qual cidade fica a obra? (BH, Contagem, Betim…)",
+  bairro: "Qual o bairro?",
+  prazo: "É pra já, este mês ou sem pressa?",
+  nome: "Como te chamo?",
+  whatsapp: "Me manda o WhatsApp com DDD, só os números.",
+  especificar: "Me diz só o tipo: PVC, modular ou gesso? Isso já resolve.",
+};
+
+function resumoCurto(d: Dados): string {
+  return itens(d)
+    .map((i) => `${i.servico}${i.area ? ` em ${i.area} m²` : " (medida a confirmar)"}`)
+    .join(" + ");
+}
+
+/** Saída limpa: para de perguntar e passa pro Ronan em vez de travar a conversa. */
+function passagemHumano(d: Dados): string {
+  const resumo = resumoCurto(d);
+  const onde = d.cidade ? ` em ${d.cidade}` : "";
+  const nome = d.nome ? `${d.nome}, ` : "";
+  return `Beleza, ${nome}não pergunto mais. Já registrei ${resumo || "o que você mandou"}${onde}. O Ronan te chama no WhatsApp pra acertar o resto.`;
+}
+
+export function atender(texto: string, estado: Estado): { estado: Estado; resposta: string; completo: boolean; handoff?: boolean } {
   const novo = absorver(texto, estado);
   const falta = faltando(novo.dados);
+
+  // cliente reclamando de repetição: encerra a coleta em vez de perguntar de novo
+  const reclamou = reclamouDeRepeticao(texto);
+  if (reclamou && (itens(novo.dados).length > 0 || falta === null)) {
+    return {
+      estado: { etapa: "fim", dados: novo.dados },
+      completo: true,
+      handoff: true,
+      resposta: passagemHumano(novo.dados),
+    };
+  }
 
   if (!falta) {
     const d = novo.dados;
@@ -218,17 +290,59 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
     };
   }
 
+  const tentativas = { ...(novo.dados.tentativas ?? {}) };
+  const repetiu = estado.etapa === falta;
+  tentativas[falta] = repetiu ? (tentativas[falta] ?? 1) + 1 : 1;
+
+  // metragem não vale travar a conversa: na segunda tentativa assume "a medir" e segue
+  if (falta === "area" && tentativas.area >= 3) {
+    const dadosSemArea: Dados = {
+      ...novo.dados,
+      tentativas,
+      areaIndefinida: true,
+      detalhes: [novo.dados.detalhes, "metragem a confirmar na visita"].filter(Boolean).join(" · "),
+    };
+    const proxima = faltando(dadosSemArea);
+    if (!proxima) {
+      return {
+        estado: { etapa: "fim", dados: dadosSemArea },
+        completo: true,
+        resposta: `Pedido registrado, ${dadosSemArea.nome?.split(" ")[0] ?? ""}! A metragem a gente confere na visita. O orçamento chega pelo WhatsApp.`,
+      };
+    }
+    return {
+      estado: { etapa: proxima, dados: dadosSemArea },
+      completo: false,
+      resposta: proxima === "confirmar"
+        ? `${resumoPedido(dadosSemArea)}\n${PERGUNTAS.confirmar}`
+        : PERGUNTAS[proxima] ?? "",
+    };
+  }
+
+  // terceira vez no mesmo campo: assume o que falta e passa pro humano
+  if (tentativas[falta] >= 3) {
+    const dadosFim: Dados = {
+      ...novo.dados,
+      tentativas,
+      ...(falta === "area" ? { areaIndefinida: true } : {}),
+      detalhes: [novo.dados.detalhes, `campo sem resposta: ${falta}`].filter(Boolean).join(" · "),
+    };
+    return { estado: { etapa: "fim", dados: dadosFim }, completo: true, handoff: true, resposta: passagemHumano(dadosFim) };
+  }
+
   const prefixo = eco(estado.dados, novo.dados);
+  const semMedida = !estado.dados.areaIndefinida && Boolean(novo.dados.areaIndefinida);
   let pergunta: string;
-  if (falta === "especificar") pergunta = perguntaEspecificar(itens(novo.dados).find((i) => GENERICOS.has(i.servico))?.servico);
+  if (repetiu && ALTERNATIVAS[falta]) pergunta = ALTERNATIVAS[falta];
+  else if (falta === "especificar") pergunta = perguntaEspecificar(itens(novo.dados).find((i) => GENERICOS.has(i.servico))?.servico);
   else if (falta === "area") pergunta = perguntaDeArea(novo.dados);
   else if (falta === "confirmar") pergunta = `${resumoPedido(novo.dados)}\n${PERGUNTAS.confirmar}`;
   else if (falta === "corrigir") pergunta = "Certo, me diz o que corrigir (metragem, serviço, cidade…).";
   else pergunta = PERGUNTAS[falta] ?? "";
 
   return {
-    estado: { etapa: falta, dados: novo.dados },
+    estado: { etapa: falta, dados: { ...novo.dados, tentativas } },
     completo: false,
-    resposta: falta === "confirmar" ? pergunta : prefixo ? `${prefixo} ${pergunta}` : pergunta,
+    resposta: falta === "confirmar" || repetiu ? pergunta : semMedida ? `Sem problema, a gente mede na visita. ${pergunta}` : prefixo ? `${prefixo} ${pergunta}` : pergunta,
   };
 }

@@ -17,7 +17,10 @@ const SISTEMA = `Atendimento do Direct da Módulo Interiores (obra a seco em BH:
 Responda em no máximo 2 frases curtas e 1 pergunta; português do Brasil, direto.
 Nunca informe preço, prazo fechado, desconto ou link.
 Nunca saia do assunto da conversa: se o cliente mudar de tema, traga de volta em uma frase ("sobre a obra, me confirma...").
-Não repita o que ele já disse. Não use markdown.
+Nunca repita uma pergunta que você já fez. Se o cliente reclamar de repetição, peça desculpa em 5 palavras e siga.
+O campo "Etapa" é o único dado que falta: pergunte SÓ sobre ele, uma vez.
+Se o cliente já respondeu a Etapa (mesmo com número solto ou "é"/"sim"), NÃO pergunte de novo — registre em dados e avance.
+Não use markdown.
 
 Devolva só JSON: {"resposta":"...","dados":{}} com os campos que o cliente informou, quando houver: servico ("Parede de drywall"|"Móveis de drywall"|"Forro de PVC"|"Forro modular"|"Forro em gesso"|"Piso modular"|"Piso vinílico"|"Manutenção e reparo"), area (número m²), tipo ("Residencial"|"Comercial"), ambientes (número), cidade, bairro, prazo, nome, whatsapp.`;
 
@@ -80,9 +83,12 @@ export async function responderComIA(
     .map(([campo, valor]) => `${campo}=${valor}`)
     .join(", ");
   const contexto = [
-    `Etapa: ${estado.etapa || "inicio"}`,
+    `Etapa (campo pendente): ${estado.etapa || "inicio"}`,
     confirmados ? `Já temos: ${confirmados}` : "Nada coletado ainda.",
-    historico.recebidos.length ? `Antes: ${historico.recebidos.slice(-2).join(" | ")}` : "",
+    historico.recebidos.length ? `Cliente disse: ${historico.recebidos.slice(-2).join(" | ")}` : "",
+    historico.respostas.length
+      ? `Sua última mensagem (NÃO repita isto): ${historico.respostas[historico.respostas.length - 1].slice(0, 200)}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
