@@ -226,7 +226,9 @@ export async function POST(request: Request) {
 
         if (valeIA) {
           const ia = await responderComIA(bruto.texto, base as never, memoria);
-          if (ia) {
+          const iaTrouxeNovo = Boolean(ia && Object.keys(ia.dados ?? {}).length > 0);
+          // se o roteiro avançou e a IA não extraiu nada, o roteiro manda (evita atropelar etapa)
+          if (ia && (avancou === false || iaTrouxeNovo)) {
             const dados: Record<string, unknown> = { ...(r.estado.dados as Record<string, unknown>) };
             for (const [campo, valor] of Object.entries(ia.dados)) {
               if (valor !== undefined && valor !== null && dados[campo] === undefined) {
