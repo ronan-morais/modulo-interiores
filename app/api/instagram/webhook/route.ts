@@ -199,7 +199,7 @@ export async function POST(request: Request) {
     let texto: string;
     if (!bruto.texto) {
       texto = "Recebi o arquivo 😊 Me conta o que você quer fazer com ele e a metragem.";
-    } else if (intencao && (!coletando || pergunta)) {
+    } else if (intencao && (!coletando || pergunta) && bruto.texto.trim().length <= 70) {
       texto = intencao;
     } else {
       const r = atender(bruto.texto, base as never);
@@ -212,7 +212,12 @@ export async function POST(request: Request) {
         const avancou =
           r.estado.etapa !== base.etapa ||
           JSON.stringify(r.estado.dados) !== JSON.stringify(base.dados);
-        const valeIA = !avancou || bruto.texto.length > 90;
+        const extraiuAlgo = Boolean(servico || metragem);
+        const valeIA =
+          !avancou ||
+          bruto.texto.length > 90 ||
+          (!extraiuAlgo && bruto.texto.trim().length > 55) ||
+          (pergunta && !extraiuAlgo);
 
         let usouIA = false;
         if (valeIA) {
