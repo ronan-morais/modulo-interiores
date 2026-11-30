@@ -180,18 +180,15 @@ export async function POST(request: Request) {
     const base = ativo
       ? { etapa: estado.etapa, dados: { ...estado.dados } }
       : { etapa: "", dados: {} as Record<string, never> };
-    if (!base.dados.servico && servico) (base.dados as Record<string, unknown>).servico = servico;
-    if (!base.dados.area && metragem) {
-      const n = Number(String(metragem).replace(/\D/g, ""));
-      if (n > 0) (base.dados as Record<string, unknown>).area = n;
-    }
+    // serviço e metragem NÃO entram aqui: quem extrai (e na ordem da fala do cliente,
+    // com um item por serviço) é o absorver() do ig-atendimento.
 
     // pergunta solta (?), saudação ou assunto que não é dado do formulário: responde sem consumir campo
     const intencao = responder(bruto.texto, {
       primeiro: memoria.respostas.length === 0,
       anteriores: memoria.respostas,
-      servico: (base.dados as Record<string, string>).servico ?? null,
-      metragem: (base.dados as Record<string, number>).area ? `${(base.dados as Record<string, number>).area} m²` : null,
+      servico: servico ?? null,
+      metragem,
     });
 
     // durante a coleta, só interrompe para responder pergunta de verdade (?),
