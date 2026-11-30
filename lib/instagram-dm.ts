@@ -89,6 +89,21 @@ export function extrairServico(texto: string): string | null {
   return null;
 }
 
+/** "dois", "duas", "dois ambientes" → 2. Cliente escreve número por extenso o tempo todo. */
+const PALAVRA_NUMERO: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6,
+  sete: 7, oito: 8, nove: 9, dez: 10, doze: 12, quinze: 15, vinte: 20, trinta: 30,
+  quarenta: 40, cinquenta: 50, cem: 100,
+};
+
+export function numeroEscrito(texto: string): number | null {
+  const t = texto.toLowerCase().trim();
+  const m = t.match(
+    /^(um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|trinta|quarenta|cinquenta|cem)\s*(ambientes?|comodos?|cômodos?|pe[cç]as?)?[.!]?$/,
+  );
+  return m ? PALAVRA_NUMERO[m[1]] ?? null : null;
+}
+
 export function extrairMetragem(texto: string): string | null {
   const limpo = texto.toLowerCase();
   const numerico = limpo.match(/(\d+[.,]?\d*)\s*(m2|m²|mts?|metros?(\s+quadrados)?)/);

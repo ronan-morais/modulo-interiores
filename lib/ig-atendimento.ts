@@ -1,5 +1,5 @@
 /** Coleta do formulario de cotacao pelo Direct. */
-import { extrairMetragem, extrairServicos, refinarServico, GENERICOS, reclamouDeRepeticao } from "@/lib/instagram-dm";
+import { extrairMetragem, extrairServicos, refinarServico, GENERICOS, reclamouDeRepeticao, numeroEscrito } from "@/lib/instagram-dm";
 
 export type ItemServico = { servico: string; area?: number };
 
@@ -142,8 +142,9 @@ export function absorver(texto: string, estado: Estado): Estado {
   // resposta curta ("2", "1", "12") preenche o campo que está sendo perguntado.
   // Sem isso o funil travava: perguntava m² pra sempre e o cliente só digitava o número.
   const soNumero = /^\d{1,4}([.,]\d{1,2})?\s*(m2|m²|metros?)?$/.test(t);
-  if (!metragem && soNumero) {
-    const valor = numero(t);
+  const porExtenso = soNumero ? null : numeroEscrito(texto);
+  if (!metragem && (soNumero || porExtenso !== null)) {
+    const valor = soNumero ? numero(t) : porExtenso;
     const pendente = faltando(dados);
     if (valor) {
       if (pendente === "area") {

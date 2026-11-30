@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 
-import { extrairMetragem, extrairServico, responder } from "@/lib/instagram-dm";
+import { extrairMetragem, extrairServico, extrairServicos, responder } from "@/lib/instagram-dm";
 import { PERGUNTAS, atender, faltando, resumoPedido } from "@/lib/ig-atendimento";
 import { responderComIA } from "@/lib/ig-ia";
 import { atualizarEnvio, carregarEstado, historicoRecente, registrarEvento, salvarEstado, salvarLead, ultimosEventos } from "@/lib/ig-log";
@@ -177,6 +177,7 @@ export async function POST(request: Request) {
     // coleta do formulário: um campo por mensagem, grava o lead quando fecha
     const estado = await carregarEstado(bruto.para);
     const ativo = estado.etapa && estado.etapa !== "fim";
+    const encerrado = estado.etapa === "fim";
     const base = ativo
       ? { etapa: estado.etapa, dados: { ...estado.dados } }
       : { etapa: "", dados: {} as Record<string, never> };
@@ -199,6 +200,10 @@ export async function POST(request: Request) {
     let texto: string;
     if (!bruto.texto) {
       texto = "Recebi o arquivo 😊 Me conta o que você quer fazer com ele e a metragem.";
+    } else if (encerrado && bruto.texto.trim().length <= 120 && !extrairServicos(bruto.texto).length && !pergunta) {
+      // conversa já fechada: não recomeça o formulário em cima de um "obrigado"
+      texto = "Já registrei seu pedido e o Ronan te chama por aqui. Se quiser acrescentar algo (metragem, outro ambiente), manda que eu anoto.";
+      await salvarEstado(bruto.para, "fim", estado.dados);
     } else if (intencao && (!coletando || pergunta) && bruto.texto.trim().length <= 70) {
       texto = intencao;
     } else {
