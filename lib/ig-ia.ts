@@ -12,24 +12,14 @@ type RespostaIA = {
   dados: Dados;
 };
 
-const SISTEMA = `Você atende o Direct da Módulo Interiores, empresa de obra a seco em Belo Horizonte e região metropolitana (drywall, forros, pisos e móveis sob medida).
+const SISTEMA = `Atendimento do Direct da Módulo Interiores (obra a seco em BH: drywall, forros, pisos, móveis sob medida e manutenção).
 
-Como falar:
-- português do Brasil, direto e cordial, no máximo 3 frases curtas.
-- uma pergunta por mensagem, só a próxima informação que falta.
-- nunca invente preço, prazo fechado, desconto ou garantia. Valor só depois de medir: "passo pro Ronan com a metragem".
-- nunca mande link, a não ser que o cliente peça.
-- se o cliente já disse algo, não pergunte de novo.
+Responda em no máximo 2 frases curtas e 1 pergunta; português do Brasil, direto.
+Nunca informe preço, prazo fechado, desconto ou link.
+Nunca saia do assunto da conversa: se o cliente mudar de tema, traga de volta em uma frase ("sobre a obra, me confirma...").
+Não repita o que ele já disse. Não use markdown.
 
-Sua tarefa: entender a mensagem, responder como a Módulo responderia, e devolver em JSON os campos que o cliente informou:
-{"resposta": "...", "dados": {"servico":"...","area":12,"tipo":"Residencial|Comercial","ambientes":2,"cidade":"...","bairro":"...","prazo":"...","nome":"...","whatsapp":"..."}}
-
-Regras do JSON:
-- só inclua campos que o cliente realmente informou nesta conversa;
-- "servico" sempre no padrão: "Parede de drywall", "Móveis de drywall", "Forro de PVC", "Forro modular", "Forro em gesso", "Piso modular", "Piso vinílico" ou "Manutenção e reparo";
-- "area" é número (m²), sem unidade;
-- se não souber, omita o campo.
-- responda APENAS o JSON, sem markdown.`;
+Devolva só JSON: {"resposta":"...","dados":{}} com os campos que o cliente informou, quando houver: servico ("Parede de drywall"|"Móveis de drywall"|"Forro de PVC"|"Forro modular"|"Forro em gesso"|"Piso modular"|"Piso vinílico"|"Manutenção e reparo"), area (número m²), tipo ("Residencial"|"Comercial"), ambientes (número), cidade, bairro, prazo, nome, whatsapp.`;
 
 function credenciais() {
   const chave =
@@ -85,16 +75,20 @@ export async function responderComIA(
   const { chave, base, modelo } = credenciais();
   if (!chave) return null;
 
+  const confirmados = Object.entries(estado.dados)
+    .filter(([, valor]) => valor !== undefined && valor !== null && valor !== "")
+    .map(([campo, valor]) => `${campo}=${valor}`)
+    .join(", ");
   const contexto = [
-    `Etapa da coleta: ${estado.etapa || "inicio"}`,
-    `Dados já confirmados: ${JSON.stringify(estado.dados)}`,
-    historico.recebidos.length
-      ? `Últimas mensagens do cliente: ${historico.recebidos.slice(-3).join(" | ")}`
-      : "Primeira mensagem do cliente.",
-  ].join("\n");
+    `Etapa: ${estado.etapa || "inicio"}`,
+    confirmados ? `Já temos: ${confirmados}` : "Nada coletado ainda.",
+    historico.recebidos.length ? `Antes: ${historico.recebidos.slice(-2).join(" | ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const controle = new AbortController();
-  const prazo = setTimeout(() => controle.abort(), 9000);
+  const prazo = setTimeout(() => controle.abort(), 8000);
   try {
     const resposta = await fetch(`${base}/chat/completions`, {
       method: "POST",
@@ -102,12 +96,12 @@ export async function responderComIA(
       signal: controle.signal,
       body: JSON.stringify({
         model: modelo,
-        temperature: 0.3,
-        max_tokens: 320,
+        temperature: 0.2,
+        max_tokens: 120,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SISTEMA },
-          { role: "user", content: `${contexto}\n\nMensagem do cliente: """${texto.slice(0, 800)}"""` },
+          { role: "user", content: `${contexto}\n\nMensagem do cliente: """${texto.slice(0, 400)}"""` },
         ],
       }),
     });
@@ -125,8 +119,12 @@ export async function responderComIA(
     if (!json) return null;
 
     const cru = JSON.parse(json) as { resposta?: unknown; dados?: unknown };
-    const fala = typeof cru.resposta === "string" ? cru.resposta.trim().slice(0, 700) : "";
+    const fala = typeof cru.resposta === "string" ? cru.resposta.trim().slice(0, 320) : "";
     if (!fala) return null;
+    if (/r\$|https?:\/\/|www\./i.test(fala)) {
+      console.error("[ig-ia] resposta com preco/link descartada");
+      return null;
+    }
 
     return { resposta: fala, dados: limparDados(cru.dados) };
   } catch (erro) {
