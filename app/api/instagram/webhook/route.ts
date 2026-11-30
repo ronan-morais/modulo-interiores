@@ -47,6 +47,9 @@ export async function GET(request: Request) {
       token: Boolean(token()),
       ig_user: Boolean(igUserId()),
       verify: Boolean(verifyToken()),
+      ia: Boolean(process.env.IG_IA_API_KEY ?? process.env.DEEPSEEK_API_KEY ?? process.env.OPENAI_API_KEY),
+      ia_base: process.env.IG_IA_BASE_URL ?? (process.env.DEEPSEEK_API_KEY ? "deepseek" : "openai"),
+      ia_model: process.env.IG_IA_MODEL ?? "",
     });
   }
 
