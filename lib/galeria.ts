@@ -61,28 +61,28 @@ const META: Record<string, Meta[]> = {
   ],
   "forro-pvc": [
     {
-      "file": "a01.webp",
-      "alt": "Banheiro com forro amadeirado e parede de pedra",
+      "file": "c01.webp",
+      "alt": "Forro de PVC branco em ambiente interno",
       "tipo": "pronto"
     },
     {
-      "file": "a02.webp",
-      "alt": "Cozinha com forro de réguas amadeiradas no teto",
+      "file": "c02.webp",
+      "alt": "Forro de PVC com réguas e spots embutidos",
       "tipo": "pronto"
     },
     {
-      "file": "a03.webp",
-      "alt": "Quarto com forro ripado amadeirado e iluminação em LED",
+      "file": "c03.webp",
+      "alt": "Forro de PVC branco em área molhada",
       "tipo": "pronto"
     },
     {
-      "file": "a04.webp",
-      "alt": "Cozinha e sala com forro de madeira no teto",
+      "file": "c04.webp",
+      "alt": "Forro de réguas de PVC branco com iluminação",
       "tipo": "pronto"
     },
     {
-      "file": "a05.webp",
-      "alt": "Teto ripado amadeirado em ambiente branco",
+      "file": "c05.webp",
+      "alt": "Modelos de réguas de PVC para forro",
       "tipo": "pronto"
     }
   ],
@@ -142,28 +142,28 @@ const META: Record<string, Meta[]> = {
   ],
   "paredes-drywall": [
     {
-      "file": "a01.webp",
-      "alt": "Sala de estar integrada com parede de drywall lisa e escada embutida",
-      "tipo": "pronto"
+      "file": "c01.webp",
+      "alt": "Instalação de placa de drywall em parede com estrutura metálica",
+      "tipo": "execucao"
     },
     {
-      "file": "a02.webp",
-      "alt": "Sala residencial clara com parede de drywall e iluminação embutida",
-      "tipo": "pronto"
+      "file": "c02.webp",
+      "alt": "Medição e tratamento de junta entre placas de drywall",
+      "tipo": "execucao"
     },
     {
-      "file": "a03.webp",
-      "alt": "Sala de jantar com divisória e painel de drywall",
-      "tipo": "pronto"
+      "file": "c03.webp",
+      "alt": "Placas acartonadas verdes no forro com estrutura metálica aparente",
+      "tipo": "execucao"
     },
     {
-      "file": "a04.webp",
-      "alt": "Loja de roupas com nichos curvos em drywall iluminados",
-      "tipo": "pronto"
+      "file": "c04.webp",
+      "alt": "Corte de placa de drywall na obra",
+      "tipo": "execucao"
     },
     {
-      "file": "a05.webp",
-      "alt": "Loja com nichos de drywall iluminados nas laterais",
+      "file": "c05.webp",
+      "alt": "Instalação de forro de drywall com placa parafusada",
       "tipo": "pronto"
     }
   ],
