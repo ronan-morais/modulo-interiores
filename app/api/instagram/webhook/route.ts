@@ -218,7 +218,7 @@ export async function POST(request: Request) {
         const extraiuAlgo = Boolean(servico || metragem);
         const valeIA =
           !avancou ||
-          bruto.texto.length > 90 ||
+          bruto.texto.length > 65 ||
           (!extraiuAlgo && bruto.texto.trim().length > 55) ||
           (pergunta && !extraiuAlgo);
 
