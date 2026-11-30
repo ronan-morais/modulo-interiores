@@ -222,7 +222,8 @@ export async function POST(request: Request) {
           (!extraiuAlgo && bruto.texto.trim().length > 55) ||
           (pergunta && !extraiuAlgo);
 
-        let usouIA = false;
+        let resolvido: string | null = null;
+
         if (valeIA) {
           const ia = await responderComIA(bruto.texto, base as never, memoria);
           if (ia) {
@@ -236,19 +237,19 @@ export async function POST(request: Request) {
             if (!falta) {
               const leadId = await salvarLead(dados as never);
               await salvarEstado(bruto.para, "fim", dados as never);
-              texto = leadId ? `${ia.resposta} (pedido #${leadId})` : `${ia.resposta} Anotei aqui.`;
+              resolvido = leadId ? `${ia.resposta} (pedido #${leadId})` : `${ia.resposta} Anotei aqui.`;
             } else {
               await salvarEstado(bruto.para, falta, dados as never);
-              texto = /\?/.test(ia.resposta) ? ia.resposta : `${ia.resposta} ${PERGUNTAS[falta] ?? ""}`.trim();
+              resolvido = /\?/.test(ia.resposta) ? ia.resposta : `${ia.resposta} ${PERGUNTAS[falta] ?? ""}`.trim();
             }
-            usouIA = true;
           }
         }
 
-        if (!usouIA) {
+        if (resolvido === null) {
           await salvarEstado(bruto.para, r.estado.etapa, r.estado.dados);
-          texto = r.resposta;
+          resolvido = r.resposta;
         }
+        texto = resolvido;
       }
     }
     memoria.respostas.push(texto);
