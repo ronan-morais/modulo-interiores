@@ -61,28 +61,28 @@ const META: Record<string, Meta[]> = {
   ],
   "forro-pvc": [
     {
-      "file": "01.webp",
-      "alt": "Forro de PVC branco instalado no banheiro",
-      "tipo": "execucao"
-    },
-    {
-      "file": "02.webp",
-      "alt": "Forro de PVC em escada com perfil aparente",
+      "file": "a01.webp",
+      "alt": "Banheiro com forro amadeirado e parede de pedra",
       "tipo": "pronto"
     },
     {
-      "file": "03.webp",
-      "alt": "Placas de PVC do forro em detalhe",
+      "file": "a02.webp",
+      "alt": "Cozinha com forro de réguas amadeiradas no teto",
       "tipo": "pronto"
     },
     {
-      "file": "04.webp",
-      "alt": "Forro de PVC com luminária embutida",
+      "file": "a03.webp",
+      "alt": "Quarto com forro ripado amadeirado e iluminação em LED",
       "tipo": "pronto"
     },
     {
-      "file": "05.webp",
-      "alt": "Forro de PVC com sanca iluminada",
+      "file": "a04.webp",
+      "alt": "Cozinha e sala com forro de madeira no teto",
+      "tipo": "pronto"
+    },
+    {
+      "file": "a05.webp",
+      "alt": "Teto ripado amadeirado em ambiente branco",
       "tipo": "pronto"
     }
   ],
@@ -142,28 +142,28 @@ const META: Record<string, Meta[]> = {
   ],
   "paredes-drywall": [
     {
-      "file": "01.webp",
-      "alt": "Estrutura metálica e placas de drywall em execução",
-      "tipo": "execucao"
-    },
-    {
-      "file": "02.webp",
-      "alt": "Corredor com placas de drywall sendo fechadas",
-      "tipo": "execucao"
-    },
-    {
-      "file": "03.webp",
-      "alt": "Parede de drywall com montantes metálicos aparentes",
+      "file": "a01.webp",
+      "alt": "Sala de estar integrada com parede de drywall lisa e escada embutida",
       "tipo": "pronto"
     },
     {
-      "file": "04.webp",
-      "alt": "Divisórias de drywall em obra, estrutura e placas",
-      "tipo": "execucao"
+      "file": "a02.webp",
+      "alt": "Sala residencial clara com parede de drywall e iluminação embutida",
+      "tipo": "pronto"
     },
     {
-      "file": "05.webp",
-      "alt": "Divisória de drywall acabada com porta de vidro",
+      "file": "a03.webp",
+      "alt": "Sala de jantar com divisória e painel de drywall",
+      "tipo": "pronto"
+    },
+    {
+      "file": "a04.webp",
+      "alt": "Loja de roupas com nichos curvos em drywall iluminados",
+      "tipo": "pronto"
+    },
+    {
+      "file": "a05.webp",
+      "alt": "Loja com nichos de drywall iluminados nas laterais",
       "tipo": "pronto"
     }
   ],

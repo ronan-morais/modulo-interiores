@@ -1,27 +1,27 @@
 [
  {
-  "file": "01.webp",
-  "alt": "Forro de PVC branco instalado no banheiro",
-  "tipo": "execucao"
- },
- {
-  "file": "02.webp",
-  "alt": "Forro de PVC em escada com perfil aparente",
+  "file": "a01.webp",
+  "alt": "Banheiro com forro amadeirado e parede de pedra",
   "tipo": "pronto"
  },
  {
-  "file": "03.webp",
-  "alt": "Placas de PVC do forro em detalhe",
+  "file": "a02.webp",
+  "alt": "Cozinha com forro de réguas amadeiradas no teto",
   "tipo": "pronto"
  },
  {
-  "file": "04.webp",
-  "alt": "Forro de PVC com luminária embutida",
+  "file": "a03.webp",
+  "alt": "Quarto com forro ripado amadeirado e iluminação em LED",
   "tipo": "pronto"
  },
  {
-  "file": "05.webp",
-  "alt": "Forro de PVC com sanca iluminada",
+  "file": "a04.webp",
+  "alt": "Cozinha e sala com forro de madeira no teto",
+  "tipo": "pronto"
+ },
+ {
+  "file": "a05.webp",
+  "alt": "Teto ripado amadeirado em ambiente branco",
   "tipo": "pronto"
  }
 ]
