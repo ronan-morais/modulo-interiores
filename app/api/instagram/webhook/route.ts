@@ -1,7 +1,8 @@
 import { after, NextResponse } from "next/server";
 
 import { extrairMetragem, extrairServico, responder } from "@/lib/instagram-dm";
-import { atender } from "@/lib/ig-atendimento";
+import { PERGUNTAS, atender, faltando } from "@/lib/ig-atendimento";
+import { responderComIA } from "@/lib/ig-ia";
 import { atualizarEnvio, carregarEstado, historicoRecente, registrarEvento, salvarEstado, salvarLead, ultimosEventos } from "@/lib/ig-log";
 
 export const runtime = "nodejs";
@@ -207,8 +208,39 @@ export async function POST(request: Request) {
         await salvarEstado(bruto.para, "fim", r.estado.dados);
         texto = leadId ? `${r.resposta} (pedido #${leadId})` : `${r.resposta} Anotei aqui e o Ronan registra.`;
       } else {
-        await salvarEstado(bruto.para, r.estado.etapa, r.estado.dados);
-        texto = r.resposta;
+        // roteiro não entendeu (ou a mensagem é longa/pergunta): tenta a IA
+        const avancou =
+          r.estado.etapa !== base.etapa ||
+          JSON.stringify(r.estado.dados) !== JSON.stringify(base.dados);
+        const valeIA = !avancou || bruto.texto.length > 90;
+
+        let usouIA = false;
+        if (valeIA) {
+          const ia = await responderComIA(bruto.texto, base as never, memoria);
+          if (ia) {
+            const dados: Record<string, unknown> = { ...(r.estado.dados as Record<string, unknown>) };
+            for (const [campo, valor] of Object.entries(ia.dados)) {
+              if (valor !== undefined && valor !== null && dados[campo] === undefined) {
+                dados[campo] = valor;
+              }
+            }
+            const falta = faltando(dados as never);
+            if (!falta) {
+              const leadId = await salvarLead(dados as never);
+              await salvarEstado(bruto.para, "fim", dados as never);
+              texto = leadId ? `${ia.resposta} (pedido #${leadId})` : `${ia.resposta} Anotei aqui.`;
+            } else {
+              await salvarEstado(bruto.para, falta, dados as never);
+              texto = /\?/.test(ia.resposta) ? ia.resposta : `${ia.resposta} ${PERGUNTAS[falta] ?? ""}`.trim();
+            }
+            usouIA = true;
+          }
+        }
+
+        if (!usouIA) {
+          await salvarEstado(bruto.para, r.estado.etapa, r.estado.dados);
+          texto = r.resposta;
+        }
       }
     }
     memoria.respostas.push(texto);

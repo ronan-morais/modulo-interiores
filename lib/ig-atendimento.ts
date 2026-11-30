@@ -18,7 +18,7 @@ export type Estado = { etapa: string; dados: Dados };
 
 const ORDEM = ["servico", "area", "tipo", "ambientes", "cidade", "bairro", "prazo", "nome", "whatsapp"] as const;
 
-const PERGUNTAS: Record<string, string> = {
+export const PERGUNTAS: Record<string, string> = {
   servico: "Qual serviço você precisa? (parede de drywall, forro, piso, móvel sob medida...)",
   area: "Quantos metros quadrados, mais ou menos?",
   tipo: "E o imóvel: residencial ou comercial?",
@@ -26,6 +26,7 @@ const PERGUNTAS: Record<string, string> = {
   cidade: "Em qual cidade?",
   bairro: "Qual bairro?",
   prazo: "Pra quando você precisa? (este mês, em 30 dias, sem pressa)",
+  especificar: "Qual o tipo?",
   nome: "Qual seu nome?",
   whatsapp: "Me passa um WhatsApp pra contato.",
 };
