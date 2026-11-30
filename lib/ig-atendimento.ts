@@ -1,5 +1,5 @@
 /** Coleta do formulario de cotacao pelo Direct. */
-import { extrairMetragem, extrairServico } from "@/lib/instagram-dm";
+import { GENERICOS, extrairMetragem, extrairServico, refinarServico } from "@/lib/instagram-dm";
 
 export type Dados = {
   servico?: string;
@@ -30,7 +30,19 @@ const PERGUNTAS: Record<string, string> = {
   whatsapp: "Me passa um WhatsApp pra contato.",
 };
 
-export function faltando(d: Dados): (typeof ORDEM)[number] | null {
+/** Pergunta de refino: "piso" e "forro" sozinhos não dizem qual serviço é. */
+function perguntaEspecificar(servico?: string): string {
+  if (servico === "Piso") {
+    return "Piso tem dois: vinílico (régua/manta, imita madeira) ou modular (elevado, acesso ao piso). Qual é?";
+  }
+  if (servico === "Forro") {
+    return "Forro pode ser de PVC, modular ou em gesso. Qual você quer?";
+  }
+  return PERGUNTAS.servico;
+}
+
+export function faltando(d: Dados): (typeof ORDEM)[number] | "especificar" | null {
+  if (d.servico && GENERICOS.has(d.servico)) return "especificar";
   for (const campo of ORDEM) {
     const valor = d[campo as keyof Dados];
     if (valor === undefined || valor === null || valor === "") return campo;
@@ -59,9 +71,14 @@ export function absorver(texto: string, estado: Estado): Estado {
   const servico = extrairServico(texto);
   const metragem = extrairMetragem(texto);
   if (servico && !dados.servico) dados.servico = servico;
+  if (dados.servico && GENERICOS.has(dados.servico)) {
+    const refino = refinarServico(dados.servico, t);
+    if (refino) dados.servico = refino;
+  }
   if (metragem && !dados.area) dados.area = numero(metragem) ?? undefined;
 
   if (etapa === "servico" && dados.servico) etapa = "area";
+  if (etapa === "especificar" && dados.servico && !GENERICOS.has(dados.servico)) etapa = "area";
   if (etapa === "area" && dados.area) etapa = "tipo";
   if (etapa !== estado.etapa) return { etapa, dados };
 
@@ -103,7 +120,7 @@ export function absorver(texto: string, estado: Estado): Estado {
 }
 
 function eco(antes: Dados, depois: Dados): string {
-  if (depois.servico && depois.servico !== antes.servico) return `${depois.servico}, certo.`;
+  if (depois.servico && depois.servico !== antes.servico && !GENERICOS.has(depois.servico)) return `${depois.servico}, certo.`;
   if (depois.area && depois.area !== antes.area) return `${depois.area} m2, anotado.`;
   if (depois.tipo && depois.tipo !== antes.tipo) return `${depois.tipo}, ok.`;
   if (depois.nome && depois.nome !== antes.nome) return `Prazer, ${depois.nome}.`;
@@ -131,7 +148,9 @@ export function atender(texto: string, estado: Estado): { estado: Estado; respos
   }
 
   const prefixo = eco(estado.dados, novo.dados);
-  const pergunta = PERGUNTAS[falta] ?? "";
+  const pergunta = falta === "especificar"
+    ? perguntaEspecificar(novo.dados.servico)
+    : PERGUNTAS[falta] ?? "";
   return {
     estado: { etapa: falta, dados: novo.dados },
     completo: false,

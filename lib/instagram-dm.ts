@@ -17,14 +17,43 @@ export type Contexto = {
 };
 
 const SERVICOS: [RegExp, string][] = [
-  [/forro\s+(de\s+)?pvc|pvc/i, "Forro de PVC"],
-  [/forro\s+modular|modular/i, "Forro modular"],
+  // específicos primeiro (senão "piso modular" casa com "modular" e vira forro)
+  [/piso\s+(de\s+)?pvc/i, "Piso vinílico"],
+  [/piso\s+(de\s+)?vin[ií]lico|vin[ií]lico|vinil|laminado/i, "Piso vinílico"],
+  [/piso\s+(de\s+)?(modular|elevado|t[eé]cnico)/i, "Piso modular"],
+  [/forro\s+(de\s+)?pvc/i, "Forro de PVC"],
+  [/forro\s+(de\s+)?(modular|fibra|mineral)/i, "Forro modular"],
   [/forro\s+(de\s+)?gesso|gesso|sanca|rebaix/i, "Forro em gesso"],
-  [/piso\s+vin[ií]lico|vin[ií]lico|vinil/i, "Piso vinílico"],
-  [/piso\s+modular|piso\s+elevado|piso\s+t[eé]cnico/i, "Piso modular"],
+  [/\bpvc\b/i, "Forro de PVC"],
   [/m[oó]vel|closet|arm[aá]rio|nicho/i, "Móveis de drywall"],
   [/drywall|divis[oó]ria|parede/i, "Parede de drywall"],
+  // termos genéricos por último: "piso" e "forro" sozinhos precisam de refino
+  [/forro/i, "Forro"],
+  [/piso/i, "Piso"],
 ];
+
+/** Tipos genéricos que ainda não dizem qual serviço é. */
+export const GENERICOS = new Set(["Piso", "Forro"]);
+
+const REFINO: Record<string, [RegExp, string][]> = {
+  Piso: [
+    [/vin[ií]lico|vinil|laminado|madeira|r[eé]gua|manta/i, "Piso vinílico"],
+    [/modular|elevad|t[eé]cnico/i, "Piso modular"],
+  ],
+  Forro: [
+    [/pvc|vinil/i, "Forro de PVC"],
+    [/modular|fibra|mineral/i, "Forro modular"],
+    [/gesso|sanca|rebaix|acartonado/i, "Forro em gesso"],
+  ],
+};
+
+/** "Piso" + "vinílico" → "Piso vinílico". Devolve null se não deu pra refinar. */
+export function refinarServico(generico: string, texto: string): string | null {
+  for (const [padrao, nome] of REFINO[generico] ?? []) {
+    if (padrao.test(texto)) return nome;
+  }
+  return null;
+}
 
 const NUMEROS: Record<string, string> = {
   um: "1", dois: "2", tres: "3", três: "3", quatro: "4", cinco: "5",
