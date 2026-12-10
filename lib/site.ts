@@ -5,14 +5,14 @@ export const site = {
   description:
     "Drywall, forros e pisos em Belo Horizonte: paredes, divisórias, sancas, rebaixamento de teto e móveis sob medida. Obra a seco, sem quebra-quebra.",
   phone: {
-    display: "(31) 99740-8629",
-    href: "tel:+5531997408629",
-    e164: "+5531997408629",
+    display: "(31) 98267-5837",
+    href: "tel:+5531982675837",
+    e164: "+5531982675837",
   },
   whatsapp: {
-    display: "(31) 99740-8629",
-    number: "5531997408629",
-    href: "https://wa.me/5531997408629",
+    display: "(31) 98267-5837",
+    number: "5531982675837",
+    href: "https://wa.me/5531982675837",
   },
   email: "contato@modulointeriores.com.br",
   instagram: "@modulointeriores",

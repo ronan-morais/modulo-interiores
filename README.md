@@ -117,4 +117,4 @@ npx vercel --prod
 
 ## Conteúdo e contato
 
-Os dados de contato (telefone e WhatsApp: (31) 99740-8629), cidades atendidas e os seis serviços ficam em `lib/site.ts`, junto com a lista `advantages` da seção "Por que obra a seco" e o objeto `maintenance` (a sétima oferta, também disponível no formulário de orçamento via `quoteOptions`). O formulário de orçamento envia os dados para `POST /api/orcamentos` e a equipe responde pelo WhatsApp ou e-mail informado; o rascunho é salvo em `localStorage`. As fotos não são enviadas ao servidor — o contato informado serve para combinar o envio.
+Os dados de contato (telefone e WhatsApp: (31) 98267-5837), cidades atendidas e os seis serviços ficam em `lib/site.ts`, junto com a lista `advantages` da seção "Por que obra a seco" e o objeto `maintenance` (a sétima oferta, também disponível no formulário de orçamento via `quoteOptions`). O formulário de orçamento envia os dados para `POST /api/orcamentos` e a equipe responde pelo WhatsApp ou e-mail informado; o rascunho é salvo em `localStorage`. As fotos não são enviadas ao servidor — o contato informado serve para combinar o envio.

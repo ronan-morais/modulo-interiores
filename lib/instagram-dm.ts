@@ -183,8 +183,8 @@ export function responder(texto: string, ctx: Contexto): string | null {
   if (/whats|telefone|n[uú]mero|contato|e-?mail/i.test(t)) {
     return variar(
       [
-        "WhatsApp da Módulo: (31) 99740-8629. O site também tem o contato e o formulário de orçamento.",
-        "Falo contigo pelo (31) 99740-8629 no WhatsApp. E no site da Módulo tem o contato e o orçamento online.",
+        "WhatsApp da Módulo: (31) 98267-5837. O site também tem o contato e o formulário de orçamento.",
+        "Falo contigo pelo (31) 98267-5837 no WhatsApp. E no site da Módulo tem o contato e o orçamento online.",
       ],
       antes,
     );
