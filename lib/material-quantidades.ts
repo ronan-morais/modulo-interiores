@@ -88,7 +88,9 @@ const regrasPadrao: Record<string, string> = {
   rodaforro_6m: "Perímetro = 4,25 × √Área + 10% (corte 45°) ÷ barra de 6 m, pra cima.",
   rodaforro_3m: "Perímetro = 4,25 × √Área + 10% (corte 45°) ÷ barra de 3 m, pra cima.",
   canaleta_f530: "((Comprimento ÷ 0,50) + 1) × Largura ÷ barra de 3 m.",
-  parafuso_ponta_agulha: "Área × 12 parafusos/m² ÷ caixa de 1.000.",
+  parafuso_ponta_agulha: "Área × 12 parafusos/m² ÷ cento (100 un).",
+  bucha_parafuso_42x32: "Área × 6 conjuntos/m² de Bucha S6 + parafuso ÷ cento (100 un).",
+  bucha_parafuso_42x40: "Área × 4 conjuntos/m² de Bucha S6 + parafuso ÷ cento (100 un).",
   bucha_s6: "Área × 4 un/m² (parede) ou 6 un/m² (PVC) ÷ caixa de 100.",
   parafuso_42x32: "Área × 6 parafusos/m² ÷ caixa de 1.000.",
   // parede de drywall — fixação e embalagem por tamanho de obra
@@ -481,12 +483,18 @@ function quantidadeAuto(
       const metragem = metragemEstruturaPvc(medidas.medidaA, medidas.medidaB);
       return pecas(metragem / 3);
     }
+    // fixação em cento (100 un): nada de caixa fechada de 1.000
     case "parafuso_ponta_agulha":
-      return Math.max(1, pecas((area * 12) / 1000));
+      return Math.max(1, pecas((area * 12) / 100));
+    case "bucha_parafuso_42x32":
+      return Math.max(1, pecas((area * 6) / 100));
+    case "bucha_parafuso_42x40":
+      return Math.max(1, pecas((area * 4) / 100));
+    // legado: templates antigos com as chaves separadas
     case "bucha_s6":
       return Math.max(1, pecas((area * (sistema.id === "forro_pvc" ? 6 : 4)) / 100));
     case "parafuso_42x32":
-      return Math.max(1, pecas((area * 6) / 1000));
+      return Math.max(1, pecas((area * 6) / 100));
     case "arame":
       return arredondar(area * 0.1);
     // forro modular
@@ -699,13 +707,12 @@ const templatesNovos: TemplatesPorSistema = {
     { chave: "regua_pvc_4", descricao: "Régua de PVC 20 cm × 4 m", unidade: "un", valorUnitCents: pr("regua_pvc_4m", 30.92), regra: "auto", fator: null },
     { chave: "regua_pvc_3", descricao: "Régua de PVC 20 cm × 3 m", unidade: "un", valorUnitCents: pr("regua_pvc_3m", 23.19), regra: "auto", fator: null },
     { chave: "regua_pvc_2", descricao: "Régua de PVC 20 cm × 2 m", unidade: "un", valorUnitCents: pr("regua_pvc_2m", 15.46), regra: "auto", fator: null },
-    { chave: "rodaforro_6m", descricao: "Rodaforro PVC (acabamento 45°) — barra 6 m", unidade: "un", valorUnitCents: pr("rodaforro_6m", 44), regra: "auto", fator: null },
-    { chave: "rodaforro_3m", descricao: "Rodaforro PVC (acabamento 45°) — barra 3 m", unidade: "un", valorUnitCents: pr("rodaforro_3m", 22), regra: "auto", fator: null },
-    { chave: "canaleta_f530", descricao: "Perfil Canaleta F530 (ou metalon 15×15) — barra 3 m", unidade: "un", valorUnitCents: pr("perfil_f530", 23.5), regra: "auto", fator: null },
-    { chave: "parafuso_ponta_agulha", descricao: "Parafuso ponta agulha 4,2 × 13 mm — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_ponta_agulha_cx", 78), regra: "auto", fator: null },
-    { chave: "bucha_s6", descricao: "Bucha S6 — caixa 100 (cotar)", unidade: "cx", valorUnitCents: pr("bucha_s6_cx", 0), regra: "auto", fator: null },
-    { chave: "parafuso_42x32", descricao: "Parafuso 4,2 × 32 mm — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_42x32_cx", 78), regra: "auto", fator: null },
-    { chave: "arame", descricao: "Arame galvanizado nº 18 (ou tirante regulável)", unidade: "kg", valorUnitCents: pr("arame_18", 14), regra: "auto", fator: null },
+    { chave: "rodaforro_6m", descricao: "Rodaforro PVC — barra 6 m", unidade: "un", valorUnitCents: pr("rodaforro_6m", 44), regra: "auto", fator: null },
+    { chave: "rodaforro_3m", descricao: "Rodaforro PVC — barra 3 m", unidade: "un", valorUnitCents: pr("rodaforro_3m", 22), regra: "auto", fator: null },
+    { chave: "canaleta_f530", descricao: "Perfil Canaleta F530 — barra 3 m", unidade: "un", valorUnitCents: pr("perfil_f530", 23.5), regra: "auto", fator: null },
+    { chave: "parafuso_ponta_agulha", descricao: "Parafuso ponta agulha 4,2 × 13 mm — cento", unidade: "cx", valorUnitCents: pr("parafuso_ponta_agulha_cento", 7.8), regra: "auto", fator: null },
+    { chave: "bucha_parafuso_42x32", descricao: "Bucha S6 + parafuso 4,2 × 32 mm — cento", unidade: "cx", valorUnitCents: pr("bucha_parafuso_cento", 7.8), regra: "auto", fator: null },
+    { chave: "arame", descricao: "Arame galvanizado nº 18", unidade: "kg", valorUnitCents: pr("arame_18", 14), regra: "auto", fator: null },
   ],
   forro_modular: [
     { chave: "placa_mineral", descricao: "Placa mineral 625 × 625 mm", unidade: "un", valorUnitCents: pr("placa_mineral", 32), regra: "auto", fator: null },
@@ -744,14 +751,13 @@ const templatesBase: TemplatesPorSistema = {
     { chave: "montante", descricao: "Montante 48 mm — barra 3 m", unidade: "un", valorUnitCents: pr("montante_48", 21.5), regra: "auto", fator: null },
     { chave: "guia", descricao: "Guia 48 mm — barra 3 m", unidade: "un", valorUnitCents: pr("guia_48", 17.8), regra: "auto", fator: null },
     { chave: "parafuso_cx", descricao: "Parafuso GN25 — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_gn25", 92), regra: "auto", fator: null },
-    { chave: "parafuso_cento", descricao: "Parafuso GN25 — cento (100 un, obra até 10 m²)", unidade: "cx", valorUnitCents: pr("parafuso_cento", 9.2), regra: "auto", fator: null },
+    { chave: "parafuso_cento", descricao: "Parafuso GN25 — cento", unidade: "cx", valorUnitCents: pr("parafuso_cento", 9.2), regra: "auto", fator: null },
     { chave: "massa", descricao: "Massa para juntas — saco 20 kg", unidade: "un", valorUnitCents: pr("massa_20kg", 79), regra: "auto", fator: null },
-    { chave: "massa_5kg", descricao: "Massa para juntas — saco 5 kg (obra até 10 m²)", unidade: "un", valorUnitCents: pr("massa_5kg", 19.75), regra: "auto", fator: null },
+    { chave: "massa_5kg", descricao: "Massa para juntas — saco 5 kg", unidade: "un", valorUnitCents: pr("massa_5kg", 19.75), regra: "auto", fator: null },
     { chave: "fita", descricao: "Fita de papel — rolo 150 m", unidade: "un", valorUnitCents: pr("fita_150m", 46), regra: "auto", fator: null },
-    { chave: "fita_50m", descricao: "Fita de papel — rolo 50 m (obra até 10 m²)", unidade: "un", valorUnitCents: pr("fita_50m", 15.33), regra: "auto", fator: null },
-    { chave: "parafuso_metal_metal", descricao: "Parafuso metal-metal 4,2 × 13 mm — cento (100)", unidade: "cx", valorUnitCents: pr("parafuso_metal_metal_cento", 7.8), regra: "auto", fator: null },
-    { chave: "parafuso_42x40", descricao: "Parafuso 4,2 × 40 mm (guia em alvenaria) — cento (100)", unidade: "cx", valorUnitCents: pr("parafuso_42x40_cento", 7.8), regra: "auto", fator: null },
-    { chave: "bucha_s6", descricao: "Bucha S6 — caixa 100 (cotar)", unidade: "cx", valorUnitCents: pr("bucha_s6_cx", 0), regra: "auto", fator: null },
+    { chave: "fita_50m", descricao: "Fita de papel — rolo 50 m", unidade: "un", valorUnitCents: pr("fita_50m", 15.33), regra: "auto", fator: null },
+    { chave: "parafuso_metal_metal", descricao: "Parafuso metal-metal 4,2 × 13 mm — cento", unidade: "cx", valorUnitCents: pr("parafuso_metal_metal_cento", 7.8), regra: "auto", fator: null },
+    { chave: "bucha_parafuso_42x40", descricao: "Bucha S6 + parafuso 4,2 × 40 mm — cento", unidade: "cx", valorUnitCents: pr("bucha_parafuso_cento", 7.8), regra: "auto", fator: null },
   ],
   forro: [
     { chave: "placa", descricao: "Chapa drywall 1,80 × 1,20 × 12,5 mm", unidade: "un", valorUnitCents: pr("placa_std_125", 62), regra: "auto", fator: null },

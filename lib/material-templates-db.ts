@@ -239,7 +239,7 @@ export async function resetMaterialTemplate(
 }
 
 /** Versão dos templates padrão: quando muda, os sistemas em SISTEMAS_RESEMEADOS são re-semeados uma vez. */
-const SEED_VERSAO = 4;
+const SEED_VERSAO = 5;
 
 /**
  * Só os sistemas cujo template padrão mudou nesta versão — assim a virada de

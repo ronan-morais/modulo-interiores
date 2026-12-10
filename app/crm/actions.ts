@@ -431,9 +431,15 @@ export async function gerarMateriaisDoLead(formData: FormData) {
       const areaServico =
         servico.area && servico.area > 0 ? servico.area : fatia;
       const itens = itensDoServico(servico.id, areaServico, templates);
-      // rodapé sempre pela área ORIGINAL do serviço (nunca a área dobrada das chapas)
+      // rodapé sempre pela área ORIGINAL informada (nunca a área dobrada das 2 faces)
       const duasFaces =
         servico.id === "paredes-drywall" || servico.id === "divisorias-drywall";
+      const rotuloArea =
+        areaServico.toFixed(2) +
+        " m² de " +
+        servico.titulo.toLowerCase() +
+        (duasFaces ? " — área da parede informada, sem dobrar faces" : "") +
+        (lead.ambientes ? ", " + lead.ambientes + " ambientes" : "");
       await salvarMaterialDoLead({
         leadId: id,
         servicoId: servico.id,
@@ -442,12 +448,9 @@ export async function gerarMateriaisDoLead(formData: FormData) {
         clienteEmail: lead.email,
         clienteWhatsapp: lead.whatsapp,
         observacoes:
-          "Estimativa pela área informada no site (" + areaServico.toFixed(2) + " m² de " +
-          servico.titulo.toLowerCase() +
-          (lead.ambientes ? ", " + lead.ambientes + " ambientes" : "") +
-          "). " +
+          "Estimativa pela área informada no site (" + rotuloArea + "). " +
           (duasFaces
-            ? "Essa é a área da parede; chapa, montante e guia já consideram as 2 faces. "
+            ? "Chapa, montante e guia já consideram as 2 faces. "
             : "") +
           "Confirmar medidas no local antes de comprar.",
         itens,
