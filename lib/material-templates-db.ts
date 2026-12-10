@@ -238,8 +238,14 @@ export async function resetMaterialTemplate(
   return seedTemplate(sistema);
 }
 
-/** Versão dos templates padrão: quando muda, a base é re-semeada uma vez. */
-const SEED_VERSAO = 2;
+/** Versão dos templates padrão: quando muda, os sistemas em SISTEMAS_RESEMEADOS são re-semeados uma vez. */
+const SEED_VERSAO = 3;
+
+/**
+ * Só os sistemas cujo template padrão mudou nesta versão — assim a virada de
+ * seed não sobrescreve edição manual feita no /crm/calculadora nos demais.
+ */
+const SISTEMAS_RESEMEADOS = ["forro_pvc"];
 
 async function garantirVersaoSeed(): Promise<void> {
   await getDb().execute(
@@ -249,7 +255,7 @@ async function garantirVersaoSeed(): Promise<void> {
   const versao = Number(atual.rows[0]?.versao ?? 0);
   if (versao >= SEED_VERSAO) return;
 
-  for (const slug of Object.keys(templatesPadrao)) {
+  for (const slug of SISTEMAS_RESEMEADOS) {
     await getDb().execute({
       sql: "DELETE FROM materiais_template WHERE sistema = ?",
       args: [slug],

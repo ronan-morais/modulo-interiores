@@ -77,6 +77,18 @@ const regrasPadrao: Record<string, string> = {
   piso: "Área com perda.",
   manta: "Área × 1,05 (sobreposição).",
   rodape: "Perímetro do ambiente em metros.",
+  // forro de PVC
+  regua_pvc_6: "Fiadas de 20 cm com corte real (bin packing) nas réguas de 6 m, +1 de margem.",
+  regua_pvc_4: "Fiadas de 20 cm com corte real (bin packing) nas réguas de 4 m, +1 de margem.",
+  regua_pvc_3: "Fiadas de 20 cm com corte real (bin packing) nas réguas de 3 m, +1 de margem.",
+  regua_pvc_2: "Fiadas de 20 cm com corte real (bin packing) nas réguas de 2 m, +1 de margem.",
+  rodaforro_6m: "Perímetro = 4,25 × √Área + 10% (corte 45°) ÷ barra de 6 m, pra cima.",
+  rodaforro_3m: "Perímetro = 4,25 × √Área + 10% (corte 45°) ÷ barra de 3 m, pra cima.",
+  canaleta_f530: "((Comprimento ÷ 0,50) + 1) × Largura ÷ barra de 3 m.",
+  parafuso_ponta_agulha: "Área × 12 parafusos/m² ÷ caixa de 1.000.",
+  bucha_s6: "Área × 6 buchas/m² ÷ caixa de 100.",
+  parafuso_42x32: "Área × 6 parafusos/m² ÷ caixa de 1.000.",
+  arame: "Área × 0,1 kg/m² (ou tirantes reguláveis).",
 };
 
 const regrasForro: Record<string, string> = {
@@ -251,6 +263,98 @@ function pecas(value: number): number {
   return Math.max(0, Math.ceil(value - 1e-9));
 }
 
+/* ---------- forro de PVC: corte real das réguas e arremates ---------- */
+
+/** Comprimentos comerciais da régua de PVC 20 cm (m), do menor ao maior. */
+const REGUAS_COMERCIAIS = [2, 3, 4, 6] as const;
+const REGUA_MAIS_LONGA = REGUAS_COMERCIAIS[REGUAS_COMERCIAIS.length - 1];
+const LARGURA_REGUA_PVC = 0.2;
+
+type PlanoReguas = {
+  porComprimento: Record<number, number>;
+  maior: number;
+  total: number;
+};
+
+/**
+ * Divide a largura em fiadas de 20 cm e faz bin packing 1D nas réguas
+ * comerciais: cada trecho é coberto pela menor régua que serve e a sobra de
+ * uma faixa é reaproveitada na faixa seguinte antes de abrir barra nova.
+ * Sem planta o ambiente é tratado como quadrado (A = B = √área).
+ */
+function planoReguas(largura: number, comprimento: number): PlanoReguas {
+  const larguraSegura = Math.max(largura, 0.01);
+  const comprimentoSeguro = Math.max(comprimento, 0.01);
+  const fiadas = pecas(larguraSegura / LARGURA_REGUA_PVC);
+
+  // trecho maior que a maior régua comercial é dividido em partes iguais
+  const partes = pecas(comprimentoSeguro / REGUA_MAIS_LONGA);
+  const trecho = comprimentoSeguro / partes;
+  const trechos: number[] = [];
+  for (let fiada = 0; fiada < fiadas; fiada += 1) trechos.push(trecho);
+
+  const barras: { comprimento: number; sobra: number }[] = [];
+  for (const medida of trechos.sort((a, b) => b - a)) {
+    let melhor = -1;
+    barras.forEach((barra, indice) => {
+      if (barra.sobra + 1e-9 < medida) return;
+      if (melhor < 0 || barra.sobra < barras[melhor].sobra) melhor = indice;
+    });
+    if (melhor >= 0) {
+      barras[melhor].sobra -= medida;
+      continue;
+    }
+    const comprimentoBarra =
+      REGUAS_COMERCIAIS.find((comercial) => comercial >= medida - 1e-9) ??
+      REGUA_MAIS_LONGA;
+    barras.push({
+      comprimento: comprimentoBarra,
+      sobra: comprimentoBarra - medida,
+    });
+  }
+
+  const porComprimento: Record<number, number> = {};
+  for (const barra of barras) {
+    porComprimento[barra.comprimento] =
+      (porComprimento[barra.comprimento] ?? 0) + 1;
+  }
+  const maior =
+    Object.keys(porComprimento)
+      .map(Number)
+      .sort((a, b) => b - a)[0] ?? REGUA_MAIS_LONGA;
+
+  return { porComprimento, maior, total: barras.length };
+}
+
+/** Rodaforro: perímetro com margem retangular de segurança e 10% de corte a 45°. */
+function perimetroRodaforro(area: number): number {
+  return 4.25 * Math.sqrt(Math.max(area, 0.01)) * 1.1;
+}
+
+/** Barra de 3 m ou 6 m que cobre o perímetro com menos sobra, sempre pra cima. */
+function barrasRodaforro(area: number): { comprimento: number; quantidade: number } {
+  const perimetro = perimetroRodaforro(area);
+  let escolha = { comprimento: 6 as number, quantidade: pecas(perimetro / 6) };
+  let sobra = escolha.quantidade * 6 - perimetro;
+
+  for (const comprimento of [3]) {
+    const quantidade = pecas(perimetro / comprimento);
+    const sobraBarra = quantidade * comprimento - perimetro;
+    if (sobraBarra < sobra - 1e-9) {
+      escolha = { comprimento, quantidade };
+      sobra = sobraBarra;
+    }
+  }
+
+  return escolha;
+}
+
+/** Estrutura do forro PVC: perfis a cada 50 cm no sentido do comprimento. */
+function metragemEstruturaPvc(largura: number, comprimento: number): number {
+  const linhas = pecas(Math.max(comprimento, 0.01) / 0.5) + 1;
+  return linhas * Math.max(largura, 0.01);
+}
+
 export function areaDoProjeto(
   sistema: SistemaDef,
   medidas: MedidasArea,
@@ -315,15 +419,41 @@ function quantidadeAuto(
       return pecas((area * perda) / 1.44);
     case "f530":
       return pecas((area * 1.7 * perda) / 3);
-    // forro de PVC
-    case "regua_pvc":
-      return pecas((area * perda) / 1.19);
-    case "trilho_pvc":
-      return pecas((perimetro(medidas)) / 3);
-    case "montante_pvc": {
-      const linhas = pecas(lado / 1.0) + 1;
-      return pecas((linhas * lado) / 3);
+    // forro de PVC — réguas por bin packing (corte real) + 1 de margem
+    case "regua_pvc_2":
+    case "regua_pvc_3":
+    case "regua_pvc_4":
+    case "regua_pvc_6": {
+      const plano = planoReguas(medidas.medidaA, medidas.medidaB);
+      const bitola = Number(chave.slice(-1));
+      const quantidade = plano.porComprimento[bitola] ?? 0;
+      // margem de perda: 1 régua extra da maior bitola usada
+      return quantidade + (bitola === plano.maior ? 1 : 0);
     }
+    case "regua_pvc": {
+      // template antigo (régua única): devolve o plano completo + margem
+      const plano = planoReguas(medidas.medidaA, medidas.medidaB);
+      return plano.total + 1;
+    }
+    case "rodaforro_3m":
+      return barrasRodaforro(area).comprimento === 3
+        ? barrasRodaforro(area).quantidade
+        : 0;
+    case "rodaforro_6m":
+      return barrasRodaforro(area).comprimento === 6
+        ? barrasRodaforro(area).quantidade
+        : 0;
+    case "canaleta_f530":
+    case "montante_pvc": {
+      const metragem = metragemEstruturaPvc(medidas.medidaA, medidas.medidaB);
+      return pecas(metragem / 3);
+    }
+    case "parafuso_ponta_agulha":
+      return Math.max(1, pecas((area * 12) / 1000));
+    case "bucha_s6":
+      return Math.max(1, pecas((area * 6) / 100));
+    case "parafuso_42x32":
+      return Math.max(1, pecas((area * 6) / 1000));
     case "arame":
       return arredondar(area * 0.1);
     // forro modular
@@ -528,11 +658,21 @@ sistemasPadrao.push(
 );
 
 const templatesNovos: TemplatesPorSistema = {
+  // Forro de PVC — réguas por bitola comercial (corte real por bin packing),
+  // rodaforro com margem de 45°, estrutura F530 a cada 50 cm e fixação.
+  // Preço das réguas: proporcional ao R$/m da régua de 5,95 m da tabela.
   forro_pvc: [
-    { chave: "regua_pvc", descricao: "Régua de PVC 20 cm × 5,95 m", unidade: "un", valorUnitCents: pr("regua_pvc", 46), regra: "auto", fator: null },
-    { chave: "trilho_pvc", descricao: "Trilho / cantoneira PVC — barra 3 m", unidade: "un", valorUnitCents: pr("trilho_pvc", 22), regra: "auto", fator: null },
-    { chave: "montante_pvc", descricao: "Montante 48 — barra 3 m (estrutura)", unidade: "un", valorUnitCents: pr("montante_48", 21.5), regra: "auto", fator: null },
-    { chave: "arame", descricao: "Arame galvanizado nº 18", unidade: "kg", valorUnitCents: pr("arame_18", 14), regra: "auto", fator: null },
+    { chave: "regua_pvc_6", descricao: "Régua de PVC 20 cm × 6 m", unidade: "un", valorUnitCents: pr("regua_pvc_6m", 46.39), regra: "auto", fator: null },
+    { chave: "regua_pvc_4", descricao: "Régua de PVC 20 cm × 4 m", unidade: "un", valorUnitCents: pr("regua_pvc_4m", 30.92), regra: "auto", fator: null },
+    { chave: "regua_pvc_3", descricao: "Régua de PVC 20 cm × 3 m", unidade: "un", valorUnitCents: pr("regua_pvc_3m", 23.19), regra: "auto", fator: null },
+    { chave: "regua_pvc_2", descricao: "Régua de PVC 20 cm × 2 m", unidade: "un", valorUnitCents: pr("regua_pvc_2m", 15.46), regra: "auto", fator: null },
+    { chave: "rodaforro_6m", descricao: "Rodaforro PVC (acabamento 45°) — barra 6 m", unidade: "un", valorUnitCents: pr("rodaforro_6m", 44), regra: "auto", fator: null },
+    { chave: "rodaforro_3m", descricao: "Rodaforro PVC (acabamento 45°) — barra 3 m", unidade: "un", valorUnitCents: pr("rodaforro_3m", 22), regra: "auto", fator: null },
+    { chave: "canaleta_f530", descricao: "Perfil Canaleta F530 (ou metalon 15×15) — barra 3 m", unidade: "un", valorUnitCents: pr("perfil_f530", 23.5), regra: "auto", fator: null },
+    { chave: "parafuso_ponta_agulha", descricao: "Parafuso ponta agulha 4,2 × 13 mm — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_ponta_agulha_cx", 78), regra: "auto", fator: null },
+    { chave: "bucha_s6", descricao: "Bucha S6 — caixa 100 (cotar)", unidade: "cx", valorUnitCents: pr("bucha_s6_cx", 0), regra: "auto", fator: null },
+    { chave: "parafuso_42x32", descricao: "Parafuso 4,2 × 32 mm — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_42x32_cx", 78), regra: "auto", fator: null },
+    { chave: "arame", descricao: "Arame galvanizado nº 18 (ou tirante regulável)", unidade: "kg", valorUnitCents: pr("arame_18", 14), regra: "auto", fator: null },
   ],
   forro_modular: [
     { chave: "placa_mineral", descricao: "Placa mineral 625 × 625 mm", unidade: "un", valorUnitCents: pr("placa_mineral", 32), regra: "auto", fator: null },
