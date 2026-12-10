@@ -65,6 +65,9 @@ export const sistemasPadrao: SistemaDef[] = [
 const PLACA_M2 = 1.8 * 1.2;
 const ESPACO_MONTANTE_M = 0.4;
 
+/** Até essa área a lista compra embalagem fracionada (cento, saco 5 kg, rolo 50 m). */
+const LIMITE_OBRA_PEQUENA = 10;
+
 const regrasPadrao: Record<string, string> = {
   placa: "Área × 2 faces ÷ 2,16 m² por placa, com perda.",
   montante: "Comprimento ÷ 0,40 m + 1 barra de 3 m.",
@@ -86,8 +89,14 @@ const regrasPadrao: Record<string, string> = {
   rodaforro_3m: "Perímetro = 4,25 × √Área + 10% (corte 45°) ÷ barra de 3 m, pra cima.",
   canaleta_f530: "((Comprimento ÷ 0,50) + 1) × Largura ÷ barra de 3 m.",
   parafuso_ponta_agulha: "Área × 12 parafusos/m² ÷ caixa de 1.000.",
-  bucha_s6: "Área × 6 buchas/m² ÷ caixa de 100.",
+  bucha_s6: "Área × 4 un/m² (parede) ou 6 un/m² (PVC) ÷ caixa de 100.",
   parafuso_42x32: "Área × 6 parafusos/m² ÷ caixa de 1.000.",
+  // parede de drywall — fixação e embalagem por tamanho de obra
+  parafuso_metal_metal: "Área × 6 un/m² ÷ cento (100 un).",
+  parafuso_42x40: "Área × 4 un/m² ÷ cento (100 un).",
+  parafuso_cento: "Só até 10 m²: área × 30 GN25/m² ÷ cento, no lugar da caixa de 1.000.",
+  massa_5kg: "Só até 10 m²: 1 saco de 5 kg a cada 2,5 m², no lugar do saco de 20 kg.",
+  fita_50m: "Só até 10 m²: área × 3 m de junta ÷ rolo de 50 m.",
   arame: "Área × 0,1 kg/m² (ou tirantes reguláveis).",
 };
 
@@ -402,8 +411,12 @@ function quantidadeAuto(
     case "parafuso":
       return pecas(area * (sistema.id === "forro" ? 25 : 30) * perda);
     case "fita":
+      // parede pequena compra rolo de 50 m (fita_50m), não de 150 m
+      if (sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA) return 0;
       return pecas((area * (sistema.id === "forro" ? 1.5 : 3)) / 90);
     case "massa":
+      // parede pequena compra saco de 5 kg (massa_5kg), não de 20 kg
+      if (sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA) return 0;
       return pecas((area * perda) / (sistema.id === "forro" ? 12 : 10));
     case "la":
       return arredondar(area);
@@ -414,11 +427,31 @@ function quantidadeAuto(
     case "rodape":
       return arredondar(perimetro(medidas));
     case "parafuso_cx":
+      // parede pequena (< 10 m²) compra cento, não caixa de 1.000
+      if (sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA) return 0;
       return Math.max(1, pecas((area * (sistema.id === "forro" ? 25 : 30) * perda) / 1000));
     case "pendural":
       return pecas((area * perda) / 1.44);
     case "f530":
       return pecas((area * 1.7 * perda) / 3);
+    // parede de drywall — fixação estrutural
+    case "parafuso_metal_metal":
+      return Math.max(1, pecas((area * 6) / 100));
+    case "parafuso_42x40":
+      return Math.max(1, pecas((area * 4) / 100));
+    // obras pequenas: embalagem fracionada no lugar da caixa/saco/rolo fechado
+    case "parafuso_cento":
+      return sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA
+        ? Math.max(1, pecas((area * 30 * perda) / 100))
+        : 0;
+    case "massa_5kg":
+      return sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA
+        ? pecas((area * perda) / 2.5)
+        : 0;
+    case "fita_50m":
+      return sistema.id === "parede" && area < LIMITE_OBRA_PEQUENA
+        ? pecas((area * 3) / 50)
+        : 0;
     // forro de PVC — réguas por bin packing (corte real) + 1 de margem
     case "regua_pvc_2":
     case "regua_pvc_3":
@@ -451,7 +484,7 @@ function quantidadeAuto(
     case "parafuso_ponta_agulha":
       return Math.max(1, pecas((area * 12) / 1000));
     case "bucha_s6":
-      return Math.max(1, pecas((area * 6) / 100));
+      return Math.max(1, pecas((area * (sistema.id === "forro_pvc" ? 6 : 4)) / 100));
     case "parafuso_42x32":
       return Math.max(1, pecas((area * 6) / 1000));
     case "arame":
@@ -711,8 +744,14 @@ const templatesBase: TemplatesPorSistema = {
     { chave: "montante", descricao: "Montante 48 mm — barra 3 m", unidade: "un", valorUnitCents: pr("montante_48", 21.5), regra: "auto", fator: null },
     { chave: "guia", descricao: "Guia 48 mm — barra 3 m", unidade: "un", valorUnitCents: pr("guia_48", 17.8), regra: "auto", fator: null },
     { chave: "parafuso_cx", descricao: "Parafuso GN25 — caixa 1.000", unidade: "cx", valorUnitCents: pr("parafuso_gn25", 92), regra: "auto", fator: null },
+    { chave: "parafuso_cento", descricao: "Parafuso GN25 — cento (100 un, obra até 10 m²)", unidade: "cx", valorUnitCents: pr("parafuso_cento", 9.2), regra: "auto", fator: null },
     { chave: "massa", descricao: "Massa para juntas — saco 20 kg", unidade: "un", valorUnitCents: pr("massa_20kg", 79), regra: "auto", fator: null },
+    { chave: "massa_5kg", descricao: "Massa para juntas — saco 5 kg (obra até 10 m²)", unidade: "un", valorUnitCents: pr("massa_5kg", 19.75), regra: "auto", fator: null },
     { chave: "fita", descricao: "Fita de papel — rolo 150 m", unidade: "un", valorUnitCents: pr("fita_150m", 46), regra: "auto", fator: null },
+    { chave: "fita_50m", descricao: "Fita de papel — rolo 50 m (obra até 10 m²)", unidade: "un", valorUnitCents: pr("fita_50m", 15.33), regra: "auto", fator: null },
+    { chave: "parafuso_metal_metal", descricao: "Parafuso metal-metal 4,2 × 13 mm — cento (100)", unidade: "cx", valorUnitCents: pr("parafuso_metal_metal_cento", 7.8), regra: "auto", fator: null },
+    { chave: "parafuso_42x40", descricao: "Parafuso 4,2 × 40 mm (guia em alvenaria) — cento (100)", unidade: "cx", valorUnitCents: pr("parafuso_42x40_cento", 7.8), regra: "auto", fator: null },
+    { chave: "bucha_s6", descricao: "Bucha S6 — caixa 100 (cotar)", unidade: "cx", valorUnitCents: pr("bucha_s6_cx", 0), regra: "auto", fator: null },
   ],
   forro: [
     { chave: "placa", descricao: "Chapa drywall 1,80 × 1,20 × 12,5 mm", unidade: "un", valorUnitCents: pr("placa_std_125", 62), regra: "auto", fator: null },

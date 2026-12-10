@@ -239,13 +239,13 @@ export async function resetMaterialTemplate(
 }
 
 /** Versão dos templates padrão: quando muda, os sistemas em SISTEMAS_RESEMEADOS são re-semeados uma vez. */
-const SEED_VERSAO = 3;
+const SEED_VERSAO = 4;
 
 /**
  * Só os sistemas cujo template padrão mudou nesta versão — assim a virada de
  * seed não sobrescreve edição manual feita no /crm/calculadora nos demais.
  */
-const SISTEMAS_RESEMEADOS = ["forro_pvc"];
+const SISTEMAS_RESEMEADOS = ["forro_pvc", "parede"];
 
 async function garantirVersaoSeed(): Promise<void> {
   await getDb().execute(
