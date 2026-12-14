@@ -10,6 +10,7 @@ const nav = [
   { label: "Clientes", href: "/crm/clientes" },
   { label: "Calculadora", href: "/crm/calculadora" },
   { label: "Financeiro", href: "/crm/financeiro" },
+  { label: "Posts IG", href: "/crm/posts" },
 ] as const;
 
 export function CrmSidebar() {

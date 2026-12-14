@@ -5822,3 +5822,50 @@ article[id] {
   line-height: 1;
   cursor: pointer;
 }
+
+
+/* Fila do Instagram — /crm/posts */
+.crm-post {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.crm-post-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+  background: var(--surface);
+  display: block;
+}
+
+.crm-post-meta {
+  margin-top: 6px;
+}
+
+.crm-post-remove {
+  color: #8a3b32;
+  border-color: #e2c9c5;
+}
+
+.crm-post-remove:hover {
+  border-color: #8a3b32;
+  background: #fbf3f2;
+}
+
+.crm-badge[data-status="programado"] {
+  background: #eaf0f5;
+  color: #3c5a74;
+}
+
+.crm-badge[data-status="pausado"] {
+  background: #eef0f2;
+  color: #15171a;
+}
+
+.crm-client-actions {
+  flex-wrap: wrap;
+}
