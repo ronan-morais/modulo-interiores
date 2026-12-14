@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   agendarPost,
   importarPost,
+  listarFila,
   marcarErro,
   marcarPublicado,
   proximoDevido,
@@ -21,6 +22,11 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const url = new URL(request.url);
+  if (url.searchParams.get("todos") === "1") {
+    return NextResponse.json(await listarFila());
   }
 
   const post = await proximoDevido();
