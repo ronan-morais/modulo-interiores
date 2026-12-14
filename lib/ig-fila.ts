@@ -143,6 +143,17 @@ export async function importarPost(item: {
   return Number(res.lastInsertRowid ?? 0);
 }
 
+export async function atualizarTexto(
+  id: number,
+  dados: { titulo: string; legenda: string },
+): Promise<void> {
+  await ensureIgFila();
+  await getDb().execute({
+    sql: "UPDATE ig_fila SET titulo = ?, legenda = ? WHERE id = ?",
+    args: [dados.titulo.slice(0, 160), dados.legenda.slice(0, 2200), id],
+  });
+}
+
 export async function agendarPost(id: number, quando: string | null): Promise<void> {
   await ensureIgFila();
   await getDb().execute({

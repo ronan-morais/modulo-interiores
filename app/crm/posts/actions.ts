@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isAuthenticated } from "@/lib/crm";
 import {
   agendarPost,
+  atualizarTexto,
   definirStatus,
   removerPost,
 } from "@/lib/ig-fila";
@@ -24,6 +25,17 @@ async function exigirSessao() {
 async function idDoCampo(formData: FormData): Promise<number | null> {
   const id = Number(formData.get("id"));
   return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+export async function salvarTexto(formData: FormData): Promise<void> {
+  await exigirSessao();
+  const id = await idDoCampo(formData);
+  if (!id) return;
+  const titulo = String(formData.get("titulo") ?? "").trim();
+  const legenda = String(formData.get("legenda") ?? "").trim();
+  if (!titulo) return;
+  await atualizarTexto(id, { titulo, legenda });
+  revalidatePath("/crm/posts");
 }
 
 export async function salvarAgenda(formData: FormData): Promise<void> {
